@@ -1,15 +1,20 @@
 import { useEffect, useMemo, useState } from 'react'
 
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 
 import { useDispatch, useSelector } from 'react-redux'
 
 import { api, extractError } from '../api/client'
+import { ShieldIcon, TruckIcon } from '../components/Icons'
 import Loading from '../components/Loading'
+import PageHeader from '../components/PageHeader'
+import ProductImage from '../components/ProductImage'
+import ShoppingBagIcon from '../components/ShoppingBagIcon'
 import { ErrorState } from '../components/StateViews'
+import { useGsapButton } from '../hooks/useGsapButton'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { addToCart } from '../store/cartSlice'
-import { formatPrice, getImageUrl, readableStatus } from '../utils/format'
+import { formatPrice } from '../utils/format'
 
 export default function ProductDetail() {
   const { slug } = useParams()
@@ -18,43 +23,59 @@ export default function ProductDetail() {
   const { user } = useSelector((state) => state.auth)
   const [product, setProduct] = useState(null)
   const [loadedSlug, setLoadedSlug] = useState('')
+  const [requestKey, setRequestKey] = useState(0)
   const [state, setState] = useState({ loading: true, error: null, actionError: null, adding: false })
   const [size, setSize] = useState('')
   const [color, setColor] = useState('')
   const [quantity, setQuantity] = useState(1)
   const [mainImage, setMainImage] = useState('')
+  const addRef = useGsapButton({ hoverScale: 1.015 })
 
   usePageTitle(product?.name || 'Product')
 
   useEffect(() => {
     let active = true
     api.get(`/products/${slug}/`)
-      .then((res) => {
+      .then((response) => {
         if (!active) return
-        setProduct(res.data)
-        const firstAvailable = res.data.variants.find((v) => v.stock_quantity > 0) || res.data.variants[0]
+        const nextProduct = response.data
+        const firstAvailable = nextProduct.variants.find((variant) => variant.stock_quantity > 0) || nextProduct.variants[0]
+        setProduct(nextProduct)
         setSize(firstAvailable?.size || '')
         setColor(firstAvailable?.color || '')
-        setMainImage(res.data.images[0]?.image_url || '')
+        setMainImage(nextProduct.images[0]?.image_url || nextProduct.image || '')
         setQuantity(1)
         setLoadedSlug(slug)
-        setState({ loading: false, error: null, actionError: null })
+        setState({ loading: false, error: null, actionError: null, adding: false })
       })
       .catch((error) => {
-        if (active) {
-          setLoadedSlug(slug)
-          setState({ loading: false, error: extractError(error), actionError: null })
-        }
+        if (!active) return
+        setLoadedSlug(slug)
+        setState({ loading: false, error: extractError(error), actionError: null, adding: false })
       })
     return () => { active = false }
-  }, [slug])
+  }, [slug, requestKey])
 
-  const sizes = useMemo(() => [...new Set(product?.variants.map((v) => v.size) || [])], [product])
-  const colors = useMemo(() => [...new Set(product?.variants.map((v) => v.color) || [])], [product])
+  const sizes = useMemo(() => [...new Set(product?.variants.map((variant) => variant.size) || [])], [product])
+  const colors = useMemo(() => [...new Set(product?.variants.map((variant) => variant.color) || [])], [product])
+  const selectedVariant = product?.variants.find((variant) => variant.size === size && variant.color === color)
+  const images = product?.images?.length
+    ? product.images
+    : [{ id: 'primary', image_url: product?.image || '' }]
 
-  const selectedVariant = product?.variants.find(
-    (v) => v.size === size && v.color === color
-  )
+  const chooseSize = (option) => {
+    setSize(option)
+    const matchingColor = product.variants.find((variant) => variant.size === option && variant.color === color && variant.stock_quantity > 0)
+      || product.variants.find((variant) => variant.size === option && variant.stock_quantity > 0)
+    if (matchingColor) setColor(matchingColor.color)
+  }
+
+  const chooseColor = (option) => {
+    setColor(option)
+    const matchingSize = product.variants.find((variant) => variant.color === option && variant.size === size && variant.stock_quantity > 0)
+      || product.variants.find((variant) => variant.color === option && variant.stock_quantity > 0)
+    if (matchingSize) setSize(matchingSize.size)
+  }
 
   const handleAdd = async () => {
     if (!selectedVariant || selectedVariant.stock_quantity < 1) return
@@ -62,142 +83,233 @@ export default function ProductDetail() {
       navigate(`/login?next=${encodeURIComponent(`/products/${slug}`)}`)
       return
     }
-    setState((prev) => ({ ...prev, adding: true, actionError: null }))
+    setState((previous) => ({ ...previous, adding: true, actionError: null }))
     const result = await dispatch(addToCart({ variant_id: selectedVariant.id, quantity }))
-    setState((prev) => ({ ...prev, adding: false }))
+    setState((previous) => ({ ...previous, adding: false }))
     if (addToCart.fulfilled.match(result)) {
       navigate('/cart')
     } else {
-      setState((prev) => ({ ...prev, actionError: extractError(result.payload) }))
+      setState((previous) => ({ ...previous, actionError: extractError(result.payload) }))
     }
   }
 
-  if (state.loading || loadedSlug !== slug) return <Loading label="Loading product..." />
-  if (state.error) return <ErrorState message={state.error} onRetry={() => window.location.reload()} />
+  if (state.loading || loadedSlug !== slug) return <Loading variant="detail" label="Loading product..." />
+  if (state.error) {
+    return (
+      <ErrorState
+        message={state.error}
+        onRetry={() => {
+          setState({ loading: true, error: null, actionError: null, adding: false })
+          setRequestKey((value) => value + 1)
+        }}
+      />
+    )
+  }
   if (!product) return null
 
-  const images = product.images.length
-    ? product.images
-    : [{ id: 'default', image_url: mainImage || '/images/placeholder.svg' }]
+  const activePrice = Number(selectedVariant?.price ?? product.price)
+  const basePrice = Number(product.base_price)
+  const hasDiscount = Boolean(product.discount_price) && basePrice > activePrice
+  const discountPct = hasDiscount ? Math.round(((basePrice - activePrice) / basePrice) * 100) : 0
+  const maxQty = selectedVariant?.stock_quantity || 1
 
   return (
-    <div className="space-y-6">
-      <nav className="text-sm text-gray-500" aria-label="Breadcrumb">
-        <Link to="/products" className="hover:text-red-600">Shop</Link>
-        <span className="mx-2">/</span>
-        <span className="text-gray-900">{product.name}</span>
-      </nav>
+    <div>
+      <PageHeader
+        title={product.category?.name || 'Product details'}
+        breadcrumbs={[
+          { label: 'Home', to: '/' },
+          { label: 'Shop', to: '/products' },
+          { label: product.name },
+        ]}
+      />
 
-      <div className="grid gap-8 md:grid-cols-2">
-        <div>
-          <div className="aspect-square overflow-hidden rounded-2xl border border-gray-200 bg-gray-100">
-            <img src={getImageUrl(mainImage || images[0].image_url)} alt={product.name} className="h-full w-full object-cover" />
-          </div>
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-12">
+        <section aria-label={`${product.name} images`} className="flex flex-col-reverse gap-3 lg:flex-row">
           {images.length > 1 && (
-            <div className="mt-3 flex gap-2 overflow-x-auto">
-              {images.map((image) => (
+            <div className="flex gap-2.5 overflow-x-auto pb-1 lg:w-20 lg:shrink-0 lg:flex-col lg:overflow-visible" aria-label="Choose product image">
+              {images.map((image, index) => (
                 <button
                   key={image.id}
                   type="button"
                   onClick={() => setMainImage(image.image_url)}
-                  className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 ${mainImage === image.image_url ? 'border-red-600' : 'border-transparent'}`}
-                  aria-label="View product image"
+                  className={`h-20 w-16 shrink-0 overflow-hidden border-2 bg-surface-muted transition-colors lg:h-24 lg:w-full ${
+                    mainImage === image.image_url ? 'border-ink' : 'border-transparent hover:border-ink/30'
+                  }`}
+                  aria-label={`View product image ${index + 1}`}
+                  aria-pressed={mainImage === image.image_url}
                 >
-                  <img src={getImageUrl(image.image_url)} alt="" loading="lazy" className="h-full w-full object-cover" />
+                  <ProductImage src={image.image_url} alt="" className="h-full w-full object-cover" />
                 </button>
               ))}
             </div>
           )}
-        </div>
 
-        <div className="space-y-5">
-          <div>
-            <h1 className="text-2xl font-extrabold text-gray-900 sm:text-3xl">{product.name}</h1>
-            <p className="mt-2 text-2xl font-bold text-gray-900">{formatPrice(selectedVariant?.price ?? product.price)}</p>
-            {product.discount_price && (
-              <p className="text-sm text-gray-500 line-through">{formatPrice(product.base_price)}</p>
-            )}
-          </div>
-          <p className="text-sm leading-relaxed text-gray-600">{product.description || 'Quality sportswear made for everyday comfort.'}</p>
-
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-gray-700">Size</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {sizes.map((option) => {
-                const available = sizes.some((s) => s === option) && product.variants.some((v) => v.size === option && v.stock_quantity > 0)
-                return (
-                  <button
-                    key={option}
-                    type="button"
-                    disabled={!available}
-                    onClick={() => setSize(option)}
-                    className={`min-w-11 rounded-lg border px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40 ${size === option ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-800'}`}
-                  >
-                    {option}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-gray-700">Color</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {colors.map((option) => {
-                const available = product.variants.some((v) => v.color === option && v.stock_quantity > 0)
-                return (
-                  <button
-                    key={option}
-                    type="button"
-                    disabled={!available}
-                    onClick={() => setColor(option)}
-                    className={`rounded-lg border px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40 ${color === option ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-800'}`}
-                  >
-                    {option}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          <div className="text-sm">
-            {selectedVariant ? (
-              selectedVariant.stock_quantity > 0 ? (
-                <span className="font-medium text-green-700">In stock ({selectedVariant.stock_quantity} available)</span>
-              ) : (
-                <span className="font-medium text-red-700">Out of stock for this combination</span>
-              )
-            ) : (
-              <span className="font-medium text-amber-700">Please select a size and color</span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-3">
-            <label className="text-sm font-medium text-gray-700" htmlFor="quantity">Quantity</label>
-            <input
-              id="quantity"
-              type="number"
-              min="1"
-              max={selectedVariant?.stock_quantity || 1}
-              value={quantity}
-              onChange={(e) => setQuantity(Math.max(1, Number(e.target.value) || 1))}
-              disabled={!selectedVariant || selectedVariant.stock_quantity < 1}
-              className="w-20 rounded-lg border border-gray-300 px-3 py-2 text-sm disabled:opacity-50"
+          <div className="aspect-[4/5] flex-1 overflow-hidden bg-surface-muted">
+            <ProductImage
+              src={mainImage || images[0]?.image_url}
+              alt={product.name}
+              loading="eager"
+              className="h-full w-full object-cover"
             />
+          </div>
+        </section>
+
+        <section className="space-y-6 lg:sticky lg:top-24" aria-labelledby="product-name">
+          <div className="border-b border-ink/12 pb-5">
+            {product.is_featured && (
+              <span className="mb-2 inline-block bg-ink px-2 py-1 font-accent text-[0.62rem] uppercase leading-none tracking-[0.14em] text-white">
+                Featured
+              </span>
+            )}
+            <h2 id="product-name" className="font-body text-2xl font-bold leading-tight text-ink sm:text-3xl">
+              {product.name}
+            </h2>
+            <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 tabular-nums">
+              <p className="text-2xl font-bold text-ink">{formatPrice(activePrice)}</p>
+              {hasDiscount && (
+                <>
+                  <p className="text-base text-muted line-through">{formatPrice(basePrice)}</p>
+                  <span className="bg-atomic-tangerine-300 px-2 py-0.5 font-accent text-[0.65rem] uppercase leading-none tracking-[0.12em] text-white">
+                    {discountPct}% off
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+
+          <p className="max-w-prose text-base leading-relaxed text-muted">
+            {product.description || 'Details for this product are not available.'}
+          </p>
+
+          <fieldset>
+            <legend className="font-accent text-xs uppercase tracking-[0.16em] text-ink">
+              Size <span className="ml-1 font-body text-sm normal-case tracking-normal text-muted">{size}</span>
+            </legend>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {sizes.map((option) => {
+                const available = product.variants.some((variant) => variant.size === option && variant.stock_quantity > 0)
+                const selected = size === option
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    disabled={!available}
+                    onClick={() => chooseSize(option)}
+                    className={`min-h-11 min-w-12 border px-3.5 py-2 text-sm font-semibold transition-colors ${
+                      selected
+                        ? 'border-ink bg-ink text-white'
+                        : 'border-ink/25 bg-surface-elevated text-ink hover:border-ink'
+                    } disabled:cursor-not-allowed disabled:opacity-35 disabled:line-through`}
+                    aria-pressed={selected}
+                  >
+                    {option}
+                  </button>
+                )
+              })}
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend className="font-accent text-xs uppercase tracking-[0.16em] text-ink">
+              Color <span className="ml-1 font-body text-sm normal-case tracking-normal text-muted">{color}</span>
+            </legend>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {colors.map((option) => {
+                const available = product.variants.some((variant) => variant.color === option && variant.stock_quantity > 0)
+                const selected = color === option
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    disabled={!available}
+                    onClick={() => chooseColor(option)}
+                    className={`min-h-11 border px-4 py-2 text-sm font-semibold transition-colors ${
+                      selected
+                        ? 'border-ink bg-ink text-white'
+                        : 'border-ink/25 bg-surface-elevated text-ink hover:border-ink'
+                    } disabled:cursor-not-allowed disabled:opacity-35 disabled:line-through`}
+                    aria-pressed={selected}
+                  >
+                    {option}
+                  </button>
+                )
+              })}
+            </div>
+          </fieldset>
+
+          <p className="text-sm" aria-live="polite">
+            {selectedVariant?.stock_quantity > 0
+              ? <span className="font-semibold text-success">In stock · {selectedVariant.stock_quantity} available</span>
+              : selectedVariant
+                ? <span className="font-semibold text-danger">Out of stock for this combination</span>
+                : <span className="font-medium text-muted">Choose a size and color</span>}
+          </p>
+
+          <div className="flex flex-wrap items-end gap-3">
+            <div>
+              <label htmlFor="quantity" className="block font-accent text-xs uppercase tracking-[0.16em] text-ink">
+                Quantity
+              </label>
+              <div className="mt-1.5 inline-flex min-h-12 items-center border border-ink/25 bg-surface-elevated">
+                <button
+                  type="button"
+                  aria-label="Decrease quantity"
+                  disabled={!selectedVariant || selectedVariant.stock_quantity < 1 || quantity <= 1}
+                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  className="min-h-12 min-w-11 text-base font-bold text-ink transition-colors hover:bg-surface-muted disabled:opacity-35"
+                >
+                  −
+                </button>
+                <input
+                  id="quantity"
+                  name="quantity"
+                  type="number"
+                  min="1"
+                  max={maxQty}
+                  value={quantity}
+                  onChange={(event) => setQuantity(Math.min(maxQty, Math.max(1, Number(event.target.value) || 1)))}
+                  disabled={!selectedVariant || selectedVariant.stock_quantity < 1}
+                  className="min-h-12 w-12 border-x border-ink/15 bg-transparent text-center text-sm font-bold text-ink tabular-nums disabled:opacity-50"
+                />
+                <button
+                  type="button"
+                  aria-label="Increase quantity"
+                  disabled={!selectedVariant || selectedVariant.stock_quantity < 1 || quantity >= maxQty}
+                  onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
+                  className="min-h-12 min-w-11 text-base font-bold text-ink transition-colors hover:bg-surface-muted disabled:opacity-35"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            <button
+              ref={addRef}
+              type="button"
+              onClick={handleAdd}
+              disabled={!selectedVariant || selectedVariant.stock_quantity < 1 || state.adding}
+              aria-busy={state.adding}
+              className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 bg-atomic-tangerine-300 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-atomic-tangerine-200 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60 sm:min-w-52 motion-reduce:transition-none"
+            >
+              <ShoppingBagIcon className="h-5 w-5 shrink-0" />
+              <span>{state.adding ? 'Adding to cart...' : 'Add to cart'}</span>
+            </button>
           </div>
 
           {state.actionError && <ErrorState message={state.actionError} />}
 
-          <button
-            type="button"
-            disabled={state.adding || !selectedVariant || selectedVariant.stock_quantity < quantity}
-            onClick={handleAdd}
-            className="w-full rounded-lg bg-red-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {state.adding ? 'Adding...' : 'Add to cart'}
-          </button>
-          <p className="text-xs text-gray-500">Status: {readableStatus(product.status)} · SKU: {selectedVariant?.sku || '—'}</p>
-        </div>
+          <div className="space-y-3 border-t border-ink/15 pt-5 text-sm text-muted">
+            <div className="flex items-start gap-3">
+              <TruckIcon className="mt-0.5 h-5 w-5 shrink-0 text-ink" />
+              <p>Shipping charges and delivery estimates are shown before checkout payment.</p>
+            </div>
+            <div className="flex items-start gap-3">
+              <ShieldIcon className="mt-0.5 h-5 w-5 shrink-0 text-ink" />
+              <p>Online payments processed through Razorpay. Cash on Delivery available on eligible pincodes.</p>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   )

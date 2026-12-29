@@ -18,9 +18,44 @@ export function formatDate(value) {
 }
 
 export function getImageUrl(url) {
-  if (!url) return '/images/placeholder.svg'
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) return url
-  return url.startsWith('/') ? url : `/images/${url}`
+  const fallback = '/images/placeholder.svg'
+  if (typeof url !== 'string' || !url.trim()) return fallback
+
+  const value = url.trim()
+  if (value.startsWith('//') || value.startsWith('/\\')) return fallback
+  if (value.startsWith('/')) return value
+
+  try {
+    const parsed = new URL(value)
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed.href
+  } catch {
+    if (!value.includes(':') && !value.includes('\\')) return `/images/${value.replace(/^\/+/, '')}`
+  }
+
+  return fallback
+}
+
+export function getSafeNextPath(value, fallback = '/') {
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) {
+    return fallback
+  }
+  try {
+    const parsed = new URL(value, window.location.origin)
+    if (parsed.origin !== window.location.origin) return fallback
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`
+  } catch {
+    return fallback
+  }
+}
+
+export function getSafeExternalUrl(value) {
+  if (typeof value !== 'string' || !value.trim()) return null
+  try {
+    const parsed = new URL(value)
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : null
+  } catch {
+    return null
+  }
 }
 
 export function readableStatus(value) {

@@ -4,10 +4,13 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { useDispatch, useSelector } from 'react-redux'
 
+import { extractError } from '../api/client'
+import AuthLayout, { AUTH_INPUT_CLASS, PasswordInput } from '../components/AuthLayout'
 import { ErrorState } from '../components/StateViews'
+import { useGsapButton } from '../hooks/useGsapButton'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { clearAuthError, login } from '../store/authSlice'
-import { extractError } from '../api/client'
+import { getSafeNextPath } from '../utils/format'
 
 export default function Login() {
   usePageTitle('Sign in')
@@ -17,8 +20,10 @@ export default function Login() {
   const { loading, error } = useSelector((state) => state.auth)
   const [form, setForm] = useState({ email: '', password: '' })
   const [localError, setLocalError] = useState(null)
+  const submitRef = useGsapButton({ hoverScale: 1.015 })
 
-  const next = params.get('next') || '/'
+  const next = getSafeNextPath(params.get('next'))
+  const encodedNext = encodeURIComponent(next)
 
   const handleSubmit = async (event) => {
     event.preventDefault()
@@ -30,27 +35,61 @@ export default function Login() {
   }
 
   return (
-    <div className="mx-auto max-w-md rounded-2xl border border-gray-200 bg-white p-6 sm:p-8">
-      <h1 className="text-2xl font-extrabold text-gray-900">Sign in</h1>
-      <p className="mt-1 text-sm text-gray-600">Welcome back to My Clothes.</p>
-      {(localError || error) && <div className="mt-4"><ErrorState message={extractError(localError || error)} /></div>}
-      <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-        <label className="block text-sm font-semibold text-gray-700">
-          Email
-          <input type="email" required autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 font-normal" />
-        </label>
-        <label className="block text-sm font-semibold text-gray-700">
-          Password
-          <input type="password" required autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 font-normal" />
-        </label>
-        <button type="submit" disabled={loading} className="w-full rounded-lg bg-red-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-50">
+    <AuthLayout
+      title="Sign in"
+      subtitle="Welcome back to SP Sports Trendz."
+      error={(localError || error) ? <ErrorState message={extractError(localError || error)} /> : null}
+      footer={(
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+          <Link to={`/forgot-password?next=${encodedNext}`} className="text-primary hover:underline">
+            Forgot password?
+          </Link>
+          <Link to={`/register?next=${encodedNext}`} className="font-semibold text-ink hover:underline">
+            Create account
+          </Link>
+        </div>
+      )}
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label htmlFor="login-email" className="block text-sm font-semibold text-ink">
+            Email
+          </label>
+          <input
+            id="login-email"
+            name="email"
+            type="email"
+            required
+            autoComplete="email"
+            value={form.email}
+            onChange={(event) => setForm({ ...form, email: event.target.value })}
+            className={AUTH_INPUT_CLASS}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="login-password" className="block text-sm font-semibold text-ink">
+            Password
+          </label>
+          <PasswordInput
+            id="login-password"
+            name="password"
+            autoComplete="current-password"
+            value={form.password}
+            onChange={(event) => setForm({ ...form, password: event.target.value })}
+          />
+        </div>
+
+        <button
+          ref={submitRef}
+          type="submit"
+          disabled={loading}
+          aria-busy={loading}
+          className="mt-2 min-h-11 w-full bg-atomic-tangerine-300 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-atomic-tangerine-200 focus-visible:outline-primary disabled:opacity-60 motion-reduce:transition-none"
+        >
           {loading ? 'Signing in...' : 'Sign in'}
         </button>
       </form>
-      <div className="mt-4 flex justify-between text-sm">
-        <Link to={`/forgot-password?next=${encodeURIComponent(next)}`} className="text-red-600 hover:underline">Forgot password?</Link>
-        <Link to={`/register?next=${encodeURIComponent(next)}`} className="font-semibold text-gray-900 hover:underline">Create account</Link>
-      </div>
-    </div>
+    </AuthLayout>
   )
 }

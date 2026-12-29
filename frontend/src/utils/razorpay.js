@@ -39,11 +39,11 @@ export async function payWithRazorpay(orderNumber, prefill = {}) {
     key: gateway.key_id,
     amount: gateway.amount,
     currency: gateway.currency,
-    name: 'My Clothes',
+    name: 'SP Sports Trendz',
     description: `Order ${orderNumber}`,
     order_id: gateway.gateway_order_id,
     prefill,
-    theme: { color: '#dc2626' },
+    theme: { color: '#004e89' },
   })
 
   const { data: order } = await api.post('/payments/verify/', {

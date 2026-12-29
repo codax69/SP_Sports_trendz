@@ -10,6 +10,7 @@ These guidelines apply to the React application in `frontend/`.
 - Use a minimal visual style: no gradient colors or pill-shaped controls/badges. Keep padding, border width/color, corner radius, and spacing consistent for similar controls, cards, forms, and page sections. Avoid repeated style strings and unnecessary arbitrary values.
 - Keep page, section, and card headings meaningful and no longer than three words.
 - Use semantic HTML elements in JSX instead of generic containers when a suitable element exists. Use `<button>` for actions and links for navigation.
+- Use existing icons from `src/components/Icons.jsx` or `src/components/ShoppingBagIcon.jsx` when they clarify an action or status. Keep decorative icons to a minimum, hide redundant icons from assistive technology, and give icon-only controls an accessible name.
 - Use Google Fonts Exo for headings, Mukta Vaani for body text, and Telex sparingly for UI accents. Import fonts once in the global stylesheet and keep typography consistent.
 - Add subtle, brief button micro-interactions for state changes such as hover, focus, pressed, loading, and disabled. Keep state changes clear, preserve visible focus, and respect reduced-motion preferences.
 - Make layouts responsive and preserve keyboard navigation, sufficient contrast, and descriptive labels and alternative text.

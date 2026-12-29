@@ -5,16 +5,22 @@ import { Link } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 
 import { extractError } from '../api/client'
+import { TrashIcon } from '../components/Icons'
 import Loading from '../components/Loading'
+import PageHeader from '../components/PageHeader'
+import ProductImage from '../components/ProductImage'
+import ShoppingBagIcon from '../components/ShoppingBagIcon'
 import { EmptyState, ErrorState } from '../components/StateViews'
+import { useGsapButton } from '../hooks/useGsapButton'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { fetchCart, removeCartItem, updateCartItem } from '../store/cartSlice'
-import { formatPrice, getImageUrl } from '../utils/format'
+import { formatPrice } from '../utils/format'
 
 export default function Cart() {
   usePageTitle('Cart')
   const dispatch = useDispatch()
   const { data, loading, error } = useSelector((state) => state.cart)
+  const checkoutRef = useGsapButton({ hoverScale: 1.015 })
 
   useEffect(() => {
     dispatch(fetchCart())
@@ -26,58 +32,134 @@ export default function Cart() {
   }
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-extrabold text-gray-900">Your cart</h1>
-      {loading && <Loading label="Loading cart..." />}
+    <div>
+      <PageHeader
+        title="Your cart"
+        subtitle={data.item_count > 0 ? `${data.item_count} ${data.item_count === 1 ? 'item' : 'items'} ready for checkout.` : 'Review items before checkout.'}
+        breadcrumbs={[
+          { label: 'Home', to: '/' },
+          { label: 'Cart' },
+        ]}
+        action={data.items.length > 0 ? (
+          <Link to="/products" className="text-sm font-semibold text-primary hover:underline">
+            Continue shopping
+          </Link>
+        ) : null}
+      />
+
+      {loading && <Loading variant="list" label="Loading cart..." />}
       {error && <ErrorState message={extractError(error)} onRetry={() => dispatch(fetchCart())} />}
       {!loading && !error && (
         data.items.length === 0 ? (
           <EmptyState
+            icon={<ShoppingBagIcon className="h-5 w-5" />}
             title="Your cart is empty"
-            description="Browse the collection and add something you like."
-            action={<Link to="/products" className="inline-block rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700">Start shopping</Link>}
+            description="Browse activewear and sportswear to add items to your cart."
+            action={(
+              <Link
+                to="/products"
+                className="inline-flex min-h-11 items-center bg-atomic-tangerine-300 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-atomic-tangerine-200"
+              >
+                Start shopping
+              </Link>
+            )}
           />
         ) : (
-          <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
-            <div className="space-y-3">
+          <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+            <ul className="divide-y divide-ink/12 border-y border-ink/15 bg-surface-elevated">
               {data.items.map((item) => (
-                <div key={item.id} className="flex gap-4 rounded-xl border border-gray-200 bg-white p-3 sm:p-4">
-                  <Link to={`/products/${item.product_slug}`} className="h-24 w-24 shrink-0 overflow-hidden rounded-lg bg-gray-100">
-                    <img src={getImageUrl(item.image)} alt={item.product_name} loading="lazy" className="h-full w-full object-cover" />
+                <li key={item.id} className="flex gap-4 p-4 sm:gap-5 sm:p-5">
+                  <Link
+                    to={`/products/${item.product_slug}`}
+                    className="aspect-[4/5] w-20 shrink-0 overflow-hidden bg-surface-muted sm:w-24"
+                  >
+                    <ProductImage src={item.image} alt={item.product_name} className="h-full w-full object-cover" />
                   </Link>
-                  <div className="flex flex-1 flex-col justify-between gap-2">
-                    <div>
-                      <Link to={`/products/${item.product_slug}`} className="text-sm font-bold text-gray-900 hover:text-red-600">
-                        {item.product_name}
-                      </Link>
-                      <p className="text-xs text-gray-600">Size: {item.size} · Color: {item.color}</p>
-                      <p className="mt-1 text-sm font-semibold text-gray-900">{formatPrice(item.unit_price)}</p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-3">
-                      <div className="inline-flex items-center rounded-lg border border-gray-300">
-                        <button type="button" aria-label="Decrease quantity" onClick={() => handleQuantity(item, item.quantity - 1)} className="px-3 py-1 text-sm font-bold hover:bg-gray-100">−</button>
-                        <span className="px-3 text-sm font-semibold">{item.quantity}</span>
-                        <button type="button" aria-label="Increase quantity" disabled={item.quantity >= item.stock_quantity} onClick={() => handleQuantity(item, item.quantity + 1)} className="px-3 py-1 text-sm font-bold hover:bg-gray-100 disabled:opacity-40">+</button>
+
+                  <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <Link
+                          to={`/products/${item.product_slug}`}
+                          className="font-body text-base font-bold leading-snug text-ink transition-colors hover:text-primary"
+                        >
+                          {item.product_name}
+                        </Link>
+                        <p className="mt-1 font-accent text-[0.7rem] uppercase tracking-[0.12em] text-muted">
+                          Size {item.size} · {item.color}
+                        </p>
+                        <p className="mt-1 text-sm text-muted tabular-nums">
+                          {formatPrice(item.unit_price)} each
+                        </p>
                       </div>
-                      <button type="button" onClick={() => dispatch(removeCartItem(item.id))} className="text-xs font-semibold text-red-600 hover:underline">Remove</button>
-                      <span className="ml-auto text-sm font-bold text-gray-900">{formatPrice(item.line_total)}</span>
+                      <span className="shrink-0 text-base font-bold text-ink tabular-nums">
+                        {formatPrice(item.line_total)}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="inline-flex items-center border border-ink/25 bg-surface-elevated">
+                        <button
+                          type="button"
+                          aria-label={`Decrease ${item.product_name} quantity`}
+                          disabled={item.quantity <= 1 || loading}
+                          onClick={() => handleQuantity(item, item.quantity - 1)}
+                          className="min-h-10 min-w-10 text-sm font-bold text-ink transition-colors hover:bg-surface-muted disabled:opacity-35"
+                        >
+                          −
+                        </button>
+                        <span className="min-w-10 px-2 text-center text-sm font-bold text-ink tabular-nums">
+                          {item.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Increase ${item.product_name} quantity`}
+                          disabled={item.quantity >= item.stock_quantity || loading}
+                          onClick={() => handleQuantity(item, item.quantity + 1)}
+                          className="min-h-10 min-w-10 text-sm font-bold text-ink transition-colors hover:bg-surface-muted disabled:opacity-35"
+                        >
+                          +
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => dispatch(removeCartItem(item.id))}
+                        className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-danger transition-colors hover:underline"
+                      >
+                        <TrashIcon className="h-4 w-4" />
+                        <span>Remove</span>
+                      </button>
                     </div>
                   </div>
-                </div>
+                </li>
               ))}
-            </div>
-            <aside className="h-fit rounded-xl border border-gray-200 bg-white p-5">
-              <h2 className="text-base font-bold text-gray-900">Order summary</h2>
-              <div className="mt-4 flex justify-between text-sm text-gray-700">
-                <span>Items ({data.item_count})</span>
-                <span className="font-semibold">{formatPrice(data.subtotal)}</span>
+            </ul>
+
+            <aside className="border border-ink/15 border-t-2 border-t-ink bg-surface-elevated p-6 lg:sticky lg:top-24">
+              <h2 className="font-heading text-lg font-bold text-ink">Order summary</h2>
+              <div className="mt-5 space-y-2.5 text-sm text-ink tabular-nums">
+                <div className="flex justify-between">
+                  <span className="text-muted">Items ({data.item_count})</span>
+                  <span className="font-semibold">{formatPrice(data.subtotal)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted">Shipping</span>
+                  <span className="text-xs text-muted">Calculated at checkout</span>
+                </div>
               </div>
-              <div className="mt-3 border-t border-gray-200 pt-3 flex justify-between text-base font-extrabold text-gray-900">
+              <div className="mt-4 flex items-baseline justify-between border-t border-ink/15 pt-4 text-base font-bold text-ink tabular-nums">
                 <span>Subtotal</span>
-                <span>{formatPrice(data.subtotal)}</span>
+                <span className="text-lg">{formatPrice(data.subtotal)}</span>
               </div>
-              <p className="mt-2 text-xs text-gray-500">Shipping and taxes are calculated at checkout.</p>
-              <Link to="/checkout" className="mt-5 block rounded-lg bg-red-600 px-4 py-2.5 text-center text-sm font-bold text-white hover:bg-red-700">
+              <p className="mt-2 text-xs leading-relaxed text-muted">
+                Shipping charges and taxes are confirmed by the server at checkout.
+              </p>
+              <Link
+                ref={checkoutRef}
+                to="/checkout"
+                className="mt-6 flex min-h-12 w-full items-center justify-center bg-atomic-tangerine-300 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-atomic-tangerine-200 focus-visible:outline-primary motion-reduce:transition-none"
+              >
                 Proceed to checkout
               </Link>
             </aside>

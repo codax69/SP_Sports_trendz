@@ -37,6 +37,7 @@ def get_order_lines(user):
         if variant.product.status != Product.Status.ACTIVE:
             raise ValidationError({'cart': f'{variant.product.name} is no longer available.'})
         unit_price = money(variant.price)
+        image = variant.product.primary_image()
         lines.append({
             'cart_item_id': item.id,
             'variant': variant,
@@ -45,6 +46,7 @@ def get_order_lines(user):
             'sku': variant.sku,
             'size': variant.size,
             'color': variant.color,
+            'image_url': image.image_url if image else '',
             'unit_price': unit_price,
             'quantity': item.quantity,
             'total': money(unit_price * item.quantity),
@@ -79,6 +81,7 @@ def preview_checkout(user, address):
             {
                 'variant_id': l['variant'].pk,
                 'name': l['name'],
+                'image_url': l['image_url'],
                 'size': l['size'],
                 'color': l['color'],
                 'unit_price': l['unit_price'],
@@ -155,7 +158,6 @@ def create_order(user, address, payment_method, idempotency_key=None):
             variant = locked_variants[line['variant'].pk]
             variant.stock_quantity -= line['quantity']
             variant.save(update_fields=['stock_quantity'])
-            image = line['product'].primary_image()
             OrderItem.objects.create(
                 order=order,
                 product=line['product'],
@@ -167,7 +169,7 @@ def create_order(user, address, payment_method, idempotency_key=None):
                 unit_price=line['unit_price'],
                 quantity=line['quantity'],
                 total=line['total'],
-                image_url=image.image_url if image else '',
+                image_url=line['image_url'],
             )
 
         if is_cod:

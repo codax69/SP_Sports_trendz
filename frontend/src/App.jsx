@@ -72,11 +72,11 @@ export default function App() {
           <Route path="/orders" element={withAuth(<Orders />)} />
           <Route path="/orders/:orderNumber" element={withAuth(<OrderDetail />)} />
           <Route path="/profile" element={withAuth(<Profile />)} />
-          <Route path="/privacy" element={<StaticPage />} />
-          <Route path="/terms" element={<StaticPage />} />
-          <Route path="/returns" element={<StaticPage />} />
-          <Route path="/shipping" element={<StaticPage />} />
-          <Route path="/contact" element={<StaticPage />} />
+          <Route path="/privacy" element={<StaticPage pageKey="privacy" />} />
+          <Route path="/terms" element={<StaticPage pageKey="terms" />} />
+          <Route path="/returns" element={<StaticPage pageKey="returns" />} />
+          <Route path="/shipping" element={<StaticPage pageKey="shipping" />} />
+          <Route path="/contact" element={<StaticPage pageKey="contact" />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
