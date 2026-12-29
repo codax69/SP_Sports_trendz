@@ -1,0 +1,68 @@
+from rest_framework import generics, status
+from rest_framework.exceptions import ValidationError
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from accounts.models import Address
+
+from .models import Order
+from .serializers import OrderSerializer
+from .services import cancel_order, create_order, preview_checkout
+
+
+def get_user_address(user, address_id):
+    try:
+        address_id = int(address_id)
+    except (TypeError, ValueError):
+        raise ValidationError({'address_id': 'A valid address id is required.'})
+    address = Address.objects.filter(pk=address_id, user=user).first()
+    if address is None:
+        raise ValidationError({'address_id': 'Address not found.'})
+    return address
+
+
+class CheckoutPreviewView(APIView):
+    def post(self, request):
+        address = get_user_address(request.user, request.data.get('address_id'))
+        return Response(preview_checkout(request.user, address))
+
+
+class OrderListCreateView(generics.ListCreateAPIView):
+    serializer_class = OrderSerializer
+    throttle_scope = 'order_create'
+
+    def get_queryset(self):
+        return Order.objects.filter(user=self.request.user).prefetch_related('items')
+
+    def create(self, request, *args, **kwargs):
+        address = get_user_address(request.user, request.data.get('address_id'))
+        payment_method = request.data.get('payment_method')
+        idempotency_key = request.data.get('idempotency_key') or None
+        order, existed = create_order(request.user, address, payment_method, idempotency_key)
+        code = status.HTTP_200_OK if existed else status.HTTP_201_CREATED
+        return Response(self.get_serializer(order).data, status=code)
+
+
+class OrderDetailView(generics.RetrieveAPIView):
+    serializer_class = OrderSerializer
+    lookup_field = 'order_number'
+
+    def get_queryset(self):
+        return Order.objects.filter(user=self.request.user).prefetch_related('items')
+
+
+class OrderCancelView(APIView):
+    def post(self, request, order_number):
+        order = Order.objects.filter(user=request.user, order_number=order_number).first()
+        if order is None:
+            return Response({'detail': 'Order not found.'}, status=status.HTTP_404_NOT_FOUND)
+        if not order.is_cancellable:
+            return Response(
+                {'detail': 'This order cannot be cancelled.'}, status=status.HTTP_400_BAD_REQUEST
+            )
+        cancel_order(order, reason='cancelled by customer')
+        order.refresh_from_db()
+        return Response(self.get_serializer_class()(order).data)
+
+    def get_serializer_class(self):
+        return OrderSerializer
