@@ -31,14 +31,24 @@ class OrderListCreateView(generics.ListCreateAPIView):
     serializer_class = OrderSerializer
     throttle_scope = 'order_create'
 
+    def get_throttles(self):
+        if self.request.method == 'POST':
+            return super().get_throttles()
+        return []
+
     def get_queryset(self):
         return Order.objects.filter(user=self.request.user).prefetch_related('items')
 
     def create(self, request, *args, **kwargs):
         address = get_user_address(request.user, request.data.get('address_id'))
         payment_method = request.data.get('payment_method')
-        idempotency_key = request.data.get('idempotency_key') or None
-        order, existed = create_order(request.user, address, payment_method, idempotency_key)
+        raw_key = request.data.get('idempotency_key')
+        if raw_key is not None and not isinstance(raw_key, str):
+            raise ValidationError({'idempotency_key': 'Idempotency key must be a string.'})
+        idempotency_key = raw_key.strip() if isinstance(raw_key, str) else None
+        if idempotency_key and len(idempotency_key) > 120:
+            raise ValidationError({'idempotency_key': 'Idempotency key must be at most 120 characters.'})
+        order, existed = create_order(request.user, address, payment_method, idempotency_key or None)
         code = status.HTTP_200_OK if existed else status.HTTP_201_CREATED
         return Response(self.get_serializer(order).data, status=code)
 

@@ -44,8 +44,12 @@ class LoginView(APIView):
     throttle_scope = 'login'
 
     def post(self, request):
-        email = request.data.get('email', '').strip().lower()
-        password = request.data.get('password', '')
+        raw_email = request.data.get('email')
+        raw_password = request.data.get('password')
+        email = raw_email.strip().lower() if isinstance(raw_email, str) else ''
+        password = raw_password if isinstance(raw_password, str) else ''
+        if not email or not password:
+            return Response({'detail': 'Invalid credentials.'}, status=status.HTTP_401_UNAUTHORIZED)
         user = authenticate(request, username=email, password=password)
         if user is None or not user.is_active:
             return Response({'detail': 'Invalid credentials.'}, status=status.HTTP_401_UNAUTHORIZED)

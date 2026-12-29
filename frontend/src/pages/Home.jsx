@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { Link } from 'react-router-dom'
 
-import { api, extractError } from '../api/client'
+import { cachedGet, extractError } from '../api/client'
 import Loading from '../components/Loading'
 import ProductCard from '../components/ProductCard'
 import { EmptyState, ErrorState } from '../components/StateViews'
@@ -13,15 +13,21 @@ export default function Home() {
   usePageTitle('Home')
   const [data, setData] = useState({ categories: [], featured: [], latest: [] })
   const [state, setState] = useState({ loading: true, error: null })
+  const [retryCount, setRetryCount] = useState(0)
+
+  const handleRetry = useCallback(() => {
+    setState({ loading: true, error: null })
+    setRetryCount((count) => count + 1)
+  }, [])
 
   useEffect(() => {
     let active = true
     const load = async () => {
       try {
         const [categories, featured, latest] = await Promise.all([
-          api.get('/categories/'),
-          api.get('/products/', { params: { featured: 'true', page_size: 4 } }),
-          api.get('/products/', { params: { sort: 'newest', page_size: 4 } }),
+          cachedGet('/categories/', {}, 300_000),
+          cachedGet('/products/', { params: { featured: 'true', page_size: 4 } }, 60_000),
+          cachedGet('/products/', { params: { sort: 'newest', page_size: 4 } }, 60_000),
         ])
         if (active) {
           setData({
@@ -37,7 +43,7 @@ export default function Home() {
     }
     load()
     return () => { active = false }
-  }, [])
+  }, [retryCount])
 
   return (
     <div className="space-y-10">
@@ -62,7 +68,7 @@ export default function Home() {
       </section>
 
       {state.loading && <Loading label="Loading store..." />}
-      {state.error && <ErrorState message={state.error} onRetry={() => window.location.reload()} />}
+      {state.error && <ErrorState message={state.error} onRetry={handleRetry} />}
 
       {!state.loading && !state.error && (
         <>

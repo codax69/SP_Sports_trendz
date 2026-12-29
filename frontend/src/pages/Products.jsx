@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 import { useSearchParams } from 'react-router-dom'
 
-import { api, extractError } from '../api/client'
+import { cachedGet, extractError } from '../api/client'
 import Loading from '../components/Loading'
 import ProductCard from '../components/ProductCard'
 import { EmptyState, ErrorState } from '../components/StateViews'
@@ -32,7 +32,7 @@ export default function Products() {
   const page = Number(params.get('page') || 1)
 
   useEffect(() => {
-    api.get('/categories/').then((res) => setCategories(res.data)).catch(() => {})
+    cachedGet('/categories/', {}, 300_000).then((res) => setCategories(res.data)).catch(() => {})
   }, [])
 
   useEffect(() => {
@@ -42,7 +42,7 @@ export default function Products() {
       if (value !== '' && key !== 'page') query[key] = value
     }
     query.page = page
-    api.get('/products/', { params: query })
+    cachedGet('/products/', { params: query }, 60_000)
       .then((res) => {
         if (active) {
           setResult(res.data)

@@ -1,3 +1,4 @@
+import sys
 from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -7,6 +8,8 @@ import environ
 BASE_DIR = Path(__file__).resolve().parent.parent
 env = environ.Env()
 environ.Env.read_env(BASE_DIR / '.env')
+
+TESTING = 'test' in sys.argv
 
 SECRET_KEY = env('SECRET_KEY', default='django-insecure-dev-only-change-me')
 DEBUG = env.bool('DEBUG', default=True)
@@ -135,7 +138,7 @@ REST_FRAMEWORK = {
         'password_reset': env('PASSWORD_RESET_THROTTLE_RATE', default='5/hour'),
         'order_create': env('ORDER_CREATE_THROTTLE_RATE', default='10/min'),
     },
-    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+    'DEFAULT_PAGINATION_CLASS': 'auth.pagination.ApiPagination',
     'PAGE_SIZE': 20,
 }
 
@@ -145,7 +148,24 @@ SIMPLE_JWT = {
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
     'AUTH_HEADER_TYPES': ('Bearer',),
+    'SIGNING_KEY': (
+        'test-signing-key-with-at-least-32-bytes-length'
+        if TESTING and len(SECRET_KEY) < 32
+        else SECRET_KEY
+    ),
 }
+
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'sp-sports-trendz-cache',
+    }
+}
+
+CACHE_TTL_SECONDS = env.int('CACHE_TTL_SECONDS', default=120)
+
+if TESTING:
+    PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
 
 REFRESH_COOKIE_NAME = 'refresh_token'
 REFRESH_COOKIE_SECURE = env.bool('COOKIE_SECURE', default=not DEBUG)

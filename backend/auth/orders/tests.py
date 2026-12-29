@@ -254,3 +254,76 @@ class OrderFlowTests(TestCase):
         order.refresh_from_db()
         self.assertEqual(order.payment_status, 'refund_required')
         self.assertEqual(order.order_status, 'cancelled')
+
+    def test_checkout_preview_validation_and_empty_cart(self):
+        missing = self.client.post('/api/v1/checkout/preview/', {'address_id': 99999}, format='json')
+        self.assertEqual(missing.status_code, 400)
+        self.assertIn('address_id', missing.data)
+
+        invalid = self.client.post('/api/v1/checkout/preview/', {'address_id': 'abc'}, format='json')
+        self.assertEqual(invalid.status_code, 400)
+
+        empty = self.client.post('/api/v1/checkout/preview/', {'address_id': self.address.pk}, format='json')
+        self.assertEqual(empty.status_code, 400)
+        self.assertIn('cart', empty.data)
+
+    def test_orders_list_detail_and_validation(self):
+        self._add_to_cart(self.user, self.client)
+        created = self.client.post('/api/v1/orders/', {
+            'address_id': self.address.pk, 'payment_method': 'cod',
+        }, format='json')
+        self.assertEqual(created.status_code, 201)
+        order_number = created.data['order_number']
+
+        listed = self.client.get('/api/v1/orders/')
+        self.assertEqual(listed.status_code, 200)
+        self.assertEqual(listed.data['count'], 1)
+        self.assertEqual(listed.data['results'][0]['order_number'], order_number)
+
+        detail = self.client.get(f'/api/v1/orders/{order_number}/')
+        self.assertEqual(detail.status_code, 200)
+        self.assertEqual(len(detail.data['items']), 1)
+        self.assertEqual(Decimal(detail.data['items'][0]['unit_price']), Decimal('1000.00'))
+
+        self.assertEqual(self.client.get('/api/v1/orders/NO-SUCH-ORDER/').status_code, 404)
+
+        invalid_method = self.client.post('/api/v1/orders/', {
+            'address_id': self.address.pk, 'payment_method': 'bitcoin',
+        }, format='json')
+        self.assertEqual(invalid_method.status_code, 400)
+        self.assertIn('payment_method', invalid_method.data)
+
+        invalid_address = self.client.post('/api/v1/orders/', {
+            'address_id': 99999, 'payment_method': 'cod',
+        }, format='json')
+        self.assertEqual(invalid_address.status_code, 400)
+        self.assertIn('address_id', invalid_address.data)
+
+    def test_cancel_rejects_non_cancellable_status(self):
+        self._add_to_cart(self.user, self.client)
+        order_number = self.client.post('/api/v1/orders/', {
+            'address_id': self.address.pk, 'payment_method': 'cod',
+        }, format='json').data['order_number']
+        order = Order.objects.get(order_number=order_number)
+        order.order_status = Order.OrderStatus.SHIPPED
+        order.save(update_fields=['order_status'])
+
+        res = self.client.post(f'/api/v1/orders/{order_number}/cancel/', {}, format='json')
+        self.assertEqual(res.status_code, 400)
+        self.assertEqual(self.client.post('/api/v1/orders/NO-SUCH-ORDER/cancel/', {}, format='json').status_code, 404)
+
+    def test_order_and_checkout_endpoints_require_authentication(self):
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.post('/api/v1/checkout/preview/', {'address_id': 1}, format='json').status_code, 401)
+        self.assertEqual(self.client.get('/api/v1/orders/').status_code, 401)
+        self.assertEqual(self.client.post('/api/v1/orders/', {}, format='json').status_code, 401)
+
+    def test_idempotency_key_length_validation(self):
+        self._add_to_cart(self.user, self.client)
+        res = self.client.post('/api/v1/orders/', {
+            'address_id': self.address.pk,
+            'payment_method': 'cod',
+            'idempotency_key': 'x' * 121,
+        }, format='json')
+        self.assertEqual(res.status_code, 400)
+        self.assertIn('idempotency_key', res.data)
