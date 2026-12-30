@@ -49,8 +49,20 @@ export default function OrderDetail() {
     }
   }
 
-  if (state.loading) return <Loading variant="list" label="Loading order..." />
-  if (state.error) return <ErrorState message={state.error} onRetry={loadOrder} />
+  if (state.loading) {
+    return (
+      <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <Loading variant="list" label="Loading order..." />
+      </div>
+    )
+  }
+  if (state.error) {
+    return (
+      <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <ErrorState message={state.error} onRetry={loadOrder} />
+      </div>
+    )
+  }
   if (!order) return null
 
   const currentStep = STEPS.indexOf(order.order_status)
@@ -59,6 +71,7 @@ export default function OrderDetail() {
   return (
     <div>
       <PageHeader
+        tone="ink"
         title={`Order ${order.order_number}`}
         subtitle={`Placed ${formatDate(order.created_at)}`}
         breadcrumbs={[
@@ -70,13 +83,14 @@ export default function OrderDetail() {
           <Link
             ref={payBtnRef}
             to={`/orders/${order.order_number}/result?status=pending`}
-            className="inline-flex min-h-11 items-center bg-atomic-tangerine-300 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-atomic-tangerine-200"
+            className="inline-flex min-h-11 items-center bg-atomic-tangerine-300 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-atomic-tangerine-400"
           >
             Complete payment
           </Link>
         ) : null}
       />
 
+      <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
       {state.actionError && <div className="mb-6"><ErrorState message={state.actionError} /></div>}
 
       <section className="mb-8 border border-ink/15 bg-surface-elevated p-5 sm:p-6" aria-labelledby="order-status-heading">
@@ -202,7 +216,7 @@ export default function OrderDetail() {
           </ul>
         </section>
 
-        <aside className="space-y-6 border border-ink/15 border-t-2 border-t-ink bg-surface-elevated p-6 lg:sticky lg:top-24">
+        <aside className="space-y-6 border border-ink/20 border-t-4 border-t-ink bg-surface-elevated p-6 lg:sticky lg:top-24">
           <div>
             <h2 className="font-heading text-lg font-bold text-ink">Totals</h2>
             <div className="mt-4 space-y-2 text-sm text-ink tabular-nums">
@@ -227,6 +241,7 @@ export default function OrderDetail() {
             </div>
           </div>
         </aside>
+      </div>
       </div>
     </div>
   )

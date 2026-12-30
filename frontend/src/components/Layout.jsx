@@ -75,6 +75,10 @@ export default function Layout() {
     }
   }, [isLanding])
 
+  useEffect(() => {
+    if (!location.hash) window.scrollTo(0, 0)
+  }, [location.pathname, location.hash])
+
   const isTransparent = isLanding && !isScrolled
   const actionRef = useGsapButton({ hoverScale: 1.03 })
   const cartRef = useGsapButton({ hoverScale: 1.03 })
@@ -111,12 +115,12 @@ export default function Layout() {
   }
 
   const headerClass = isLanding
-    ? `fixed inset-x-0 top-0 z-30 border-b transition-[background-color,border-color,color] duration-200 motion-reduce:transition-none ${
+    ? `fixed inset-x-0 top-0 z-30 border-b-2 transition-[background-color,border-color,color] duration-200 motion-reduce:transition-none ${
         isTransparent
           ? 'border-transparent bg-transparent text-white'
-          : 'border-ink/15 bg-surface-elevated text-ink'
+          : 'border-ink bg-surface-elevated text-ink'
       }`
-    : 'sticky top-0 z-30 border-b border-ink/15 bg-surface-elevated text-ink'
+    : 'sticky top-0 z-30 border-b-2 border-ink bg-surface-elevated text-ink'
 
   const actionButtonClass = isTransparent
     ? 'hidden px-3 py-2 text-sm font-medium text-white/90 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-white motion-reduce:transition-none md:inline-flex'
@@ -131,8 +135,8 @@ export default function Layout() {
     : 'inline-flex min-h-10 items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-primary motion-reduce:transition-none md:hidden'
 
   const cartBadgeClass = isTransparent
-    ? 'inline-flex h-5 min-w-5 items-center justify-center bg-surface px-1 text-xs font-bold leading-none text-primary'
-    : 'inline-flex h-5 min-w-5 items-center justify-center bg-ink px-1 text-xs font-bold leading-none text-white'
+    ? 'inline-flex h-5 min-w-5 items-center justify-center bg-atomic-tangerine-300 px-1 text-xs font-bold leading-none text-white'
+    : 'inline-flex h-5 min-w-5 items-center justify-center bg-atomic-tangerine-300 px-1 text-xs font-bold leading-none text-white'
 
   const searchForm = (id, className, inputRef) => (
     <form
@@ -174,17 +178,15 @@ export default function Layout() {
     <div className="flex min-h-dvh flex-col bg-page text-ink">
       <header className={headerClass}>
         <div className="bg-atomic-tangerine-300 text-white">
-          <div className="mx-auto flex min-h-8 w-full max-w-7xl items-center justify-between gap-2 px-4 py-1 sm:px-6 lg:px-8">
-            <p className="flex min-w-0 items-center gap-1 font-accent text-[0.58rem] uppercase tracking-[0.04em] sm:gap-2 sm:text-xs sm:tracking-[0.12em]">
+          <div className="mx-auto flex min-h-8 w-full max-w-7xl items-center justify-center gap-2 px-4 py-1 sm:justify-between sm:px-6 lg:px-8">
+            <p className="flex min-w-0 items-center gap-1.5 truncate font-accent text-[0.65rem] uppercase tracking-[0.08em] sm:text-xs sm:tracking-[0.14em]">
               <TruckIcon className="h-3.5 w-3.5 shrink-0" />
-              <span>Free delivery on {PROMO_DELIVERY_CONDITION}</span>
-              <span aria-hidden="true">·</span>
-              <span className="whitespace-nowrap">Code: {PROMO_COUPON_CODE}</span>
+              <span className="truncate">Free delivery on {PROMO_DELIVERY_CONDITION} · Code: {PROMO_COUPON_CODE}</span>
             </p>
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-3" role="group" aria-label="Social media">
+            <div className="hidden shrink-0 items-center gap-3 sm:flex" role="group" aria-label="Social media">
               {SOCIAL_ICONS.map(({ label, Icon }) => (
                 <span key={label} role="img" aria-label={label} title={label} className="text-white/90">
-                  <Icon className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                  <Icon className="h-3.5 w-3.5" />
                 </span>
               ))}
             </div>
@@ -292,17 +294,24 @@ export default function Layout() {
         </div>
       </header>
 
-      <main
-        className={
-          isLanding
-            ? 'w-full flex-1'
-            : 'mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10'
-        }
-      >
+      <main className="w-full flex-1">
         <Outlet />
       </main>
 
-      <footer className="bg-ink pb-[calc(4rem+env(safe-area-inset-bottom))] text-white md:pb-0">
+      <footer className="border-t-4 border-atomic-tangerine-300 bg-ink pb-[calc(4rem+env(safe-area-inset-bottom))] text-white md:pb-0">
+        <div className="border-b border-white/15">
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-end sm:justify-between sm:px-6 lg:px-8">
+            <p className="font-heading text-3xl font-bold uppercase leading-none text-white sm:text-5xl">
+              SP Sports Trendz
+            </p>
+            <Link
+              to="/products"
+              className="inline-flex min-h-11 w-fit shrink-0 items-center bg-atomic-tangerine-300 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-atomic-tangerine-400 focus-visible:outline-white"
+            >
+              Shop all gear
+            </Link>
+          </div>
+        </div>
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-5 lg:px-8">
           <div className="sm:col-span-2 lg:col-span-2">
             <BrandLogo tone="light" size="footer" className="text-white" />

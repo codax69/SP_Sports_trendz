@@ -1,5 +1,8 @@
+from django.db.models import Count
+
 from rest_framework import generics, status
 from rest_framework.exceptions import ValidationError
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -8,6 +11,18 @@ from accounts.models import Address
 from .models import Order
 from .serializers import OrderSerializer
 from .services import cancel_order, create_order, preview_checkout
+
+
+class StoreStatsView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        delivered_orders = Order.objects.filter(order_status=Order.OrderStatus.DELIVERED)
+        stats = delivered_orders.aggregate(
+            happy_customers=Count('user', distinct=True),
+            completed_orders=Count('pk'),
+        )
+        return Response(stats)
 
 
 def get_user_address(user, address_id):

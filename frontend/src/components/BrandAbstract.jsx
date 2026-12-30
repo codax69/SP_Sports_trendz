@@ -59,58 +59,57 @@ export default function BrandAbstract() {
   return (
     <section
       ref={sectionRef}
-      id="collection"
+      id="about"
       aria-labelledby="about-heading"
-      className="scroll-mt-20 border-b border-ink/15 bg-surface-elevated"
+      className="scroll-mt-20 border-y-2 border-ink bg-primary text-white"
     >
-      <div className="mx-auto grid w-full max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[1.02fr_0.98fr] lg:gap-14 lg:px-8 lg:py-24">
-        <div className="max-w-xl">
+      <div className="mx-auto grid w-full max-w-7xl items-stretch lg:grid-cols-[1.02fr_0.98fr]">
+        <div className="flex flex-col justify-center px-4 py-14 sm:px-6 sm:py-20 lg:px-10 lg:py-24">
           <h2
             id="about-heading"
-            className="font-heading text-3xl font-bold leading-tight text-ink sm:text-4xl"
+            className="font-heading text-3xl font-bold uppercase leading-[1.02] text-white sm:text-5xl"
           >
             Made for movement.
           </h2>
-          <p className="mt-5 max-w-prose text-base leading-relaxed text-muted sm:text-lg">
+          <p className="mt-5 max-w-prose text-base leading-relaxed text-white/85 sm:text-lg">
             SP Sports Trendz builds practical activewear and sportswear for daily training.
             Breathable weaves, durable stitching, and sharp athletic cuts carry cleanly from
             gym sessions to the street.
           </p>
 
-          <dl className="mt-8 grid gap-6 border-t border-ink/15 pt-6 sm:grid-cols-2">
+          <dl className="mt-8 grid gap-6 border-t border-white/25 pt-6 sm:grid-cols-2">
             {PILLARS.map((item) => (
               <div key={item.title}>
-                <dt className="font-accent text-xs uppercase tracking-[0.16em] text-ink">
+                <dt className="font-accent text-xs uppercase tracking-[0.16em] text-beige">
                   {item.title}
                 </dt>
-                <dd className="mt-2 text-sm leading-relaxed text-muted">
+                <dd className="mt-2 text-sm leading-relaxed text-white/80">
                   {item.body}
                 </dd>
               </div>
             ))}
           </dl>
 
-          <div className="mt-8">
+          <div className="mt-9">
             <Link
               ref={exploreRef}
               to="/products"
-              className="inline-flex min-h-12 items-center justify-center bg-ink px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary focus-visible:outline-primary motion-reduce:transition-none"
+              className="inline-flex min-h-12 items-center justify-center bg-atomic-tangerine-300 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-atomic-tangerine-400 focus-visible:outline-white motion-reduce:transition-none"
             >
               Explore collection
             </Link>
           </div>
         </div>
 
-        <div className="relative overflow-hidden border border-ink/15 bg-ink">
+        <div className="relative overflow-hidden border-t-2 border-ink bg-ink lg:border-l-2 lg:border-t-0">
           <svg
             ref={artRef}
             viewBox="0 0 600 460"
             fill="none"
             role="img"
             aria-label="Abstract slanted athletic planes echoing the SP Sports Trendz mark"
-            className="block aspect-[4/3] w-full sm:aspect-[5/4] lg:aspect-[6/5]"
+            className="block h-full min-h-72 w-full object-cover"
           >
-            {/* Base architectural diagonal lines matching -12° brand slant */}
             <g stroke="#1a659e" strokeOpacity="0.24" strokeWidth="1">
               <path d="M 90 -40 L -20 500" />
               <path d="M 210 -40 L 100 500" />
@@ -119,14 +118,12 @@ export default function BrandAbstract() {
               <path d="M 570 -40 L 460 500" />
             </g>
 
-            {/* Back structural azure planes */}
             <g data-layer="back">
               <polygon points="150,-20 430,-20 330,480 50,480" fill="#002f53" />
               <polygon points="360,-20 620,-20 520,480 260,480" fill="#004e89" />
               <polygon points="480,-20 540,-20 440,480 380,480" fill="#1a659e" />
             </g>
 
-            {/* Mid watermark echo of the chamfered SP monogram */}
             <g
               data-layer="mid"
               transform="translate(115 110) scale(8.8) skewX(-12)"
@@ -139,7 +136,6 @@ export default function BrandAbstract() {
               <path d="M 24 0 H 40 L 44 4 V 15 L 40 19 H 30 V 32 H 24 Z M 30 6 V 13 H 38 V 6 Z" />
             </g>
 
-            {/* Front dynamic momentum cuts */}
             <g data-layer="front">
               <polygon points="30,365 490,365 468,402 8,402" fill="#ff6b35" />
               <polygon points="140,418 575,418 564,436 129,436" fill="#fcfcf6" />

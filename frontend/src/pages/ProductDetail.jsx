@@ -93,16 +93,24 @@ export default function ProductDetail() {
     }
   }
 
-  if (state.loading || loadedSlug !== slug) return <Loading variant="detail" label="Loading product..." />
+  if (state.loading || loadedSlug !== slug) {
+    return (
+      <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <Loading variant="detail" label="Loading product..." />
+      </div>
+    )
+  }
   if (state.error) {
     return (
-      <ErrorState
-        message={state.error}
-        onRetry={() => {
-          setState({ loading: true, error: null, actionError: null, adding: false })
-          setRequestKey((value) => value + 1)
-        }}
-      />
+      <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <ErrorState
+          message={state.error}
+          onRetry={() => {
+            setState({ loading: true, error: null, actionError: null, adding: false })
+            setRequestKey((value) => value + 1)
+          }}
+        />
+      </div>
     )
   }
   if (!product) return null
@@ -116,6 +124,8 @@ export default function ProductDetail() {
   return (
     <div>
       <PageHeader
+        tone="beige"
+        compact
         title={product.category?.name || 'Product details'}
         breadcrumbs={[
           { label: 'Home', to: '/' },
@@ -124,6 +134,7 @@ export default function ProductDetail() {
         ]}
       />
 
+      <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-12">
         <section aria-label={`${product.name} images`} className="flex flex-col-reverse gap-3 lg:flex-row">
           {images.length > 1 && (
@@ -155,7 +166,7 @@ export default function ProductDetail() {
           </div>
         </section>
 
-        <section className="space-y-6 lg:sticky lg:top-24" aria-labelledby="product-name">
+        <section className="space-y-6 border border-ink/15 border-t-4 border-t-ink bg-surface-elevated p-5 sm:p-7 lg:sticky lg:top-24" aria-labelledby="product-name">
           <div className="border-b border-ink/12 pb-5">
             {product.is_featured && (
               <span className="mb-2 inline-block bg-ink px-2 py-1 font-accent text-[0.62rem] uppercase leading-none tracking-[0.14em] text-white">
@@ -310,6 +321,7 @@ export default function ProductDetail() {
             </div>
           </div>
         </section>
+      </div>
       </div>
     </div>
   )

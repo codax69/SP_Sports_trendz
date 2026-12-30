@@ -131,22 +131,31 @@ export default function Checkout() {
     }
   }
 
-  if (state.loading) return <Loading variant="list" label="Preparing checkout..." />
+  if (state.loading) {
+    return (
+      <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <Loading variant="list" label="Preparing checkout..." />
+      </div>
+    )
+  }
   if (state.error) {
     return (
-      <ErrorState
-        message={state.error}
-        onRetry={() => {
-          setState((prev) => ({ ...prev, loading: true, error: null }))
-          setAddressRequestKey((value) => value + 1)
-        }}
-      />
+      <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <ErrorState
+          message={state.error}
+          onRetry={() => {
+            setState((prev) => ({ ...prev, loading: true, error: null }))
+            setAddressRequestKey((value) => value + 1)
+          }}
+        />
+      </div>
     )
   }
 
   return (
     <div>
       <PageHeader
+        tone="azure"
         title="Checkout"
         subtitle="Confirm your delivery address and payment method."
         breadcrumbs={[
@@ -156,6 +165,7 @@ export default function Checkout() {
         ]}
       />
 
+      <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
       {state.actionError && <div className="mb-6"><ErrorState message={state.actionError} /></div>}
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -289,7 +299,7 @@ export default function Checkout() {
           </section>
         </div>
 
-        <aside className="border border-ink/15 border-t-2 border-t-ink bg-surface-elevated p-6 lg:sticky lg:top-24">
+        <aside className="border border-ink/20 border-t-4 border-t-ink bg-surface-elevated p-6 lg:sticky lg:top-24">
           <h2 className="font-heading text-lg font-bold text-ink">Order summary</h2>
 
           {state.previewLoading ? (
@@ -367,6 +377,7 @@ export default function Checkout() {
             </Link>
           </div>
         </aside>
+      </div>
       </div>
     </div>
   )

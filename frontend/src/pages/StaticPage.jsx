@@ -63,11 +63,13 @@ export default function StaticPage({ pageKey }) {
 
   if (!page) {
     return (
-      <div className="py-12">
-        <PageHeader title="Page not found" subtitle="The information page you requested is unavailable." />
-        <Link to="/" className="inline-flex min-h-11 items-center bg-ink px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary">
-          Go home
-        </Link>
+      <div>
+        <PageHeader tone="ink" title="Page not found" subtitle="The information page you requested is unavailable." />
+        <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+          <Link to="/" className="inline-flex min-h-11 items-center bg-ink px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary">
+            Go home
+          </Link>
+        </div>
       </div>
     )
   }
@@ -75,6 +77,7 @@ export default function StaticPage({ pageKey }) {
   return (
     <div>
       <PageHeader
+        tone="ink"
         title={page.title}
         subtitle={page.subtitle}
         breadcrumbs={[
@@ -83,7 +86,7 @@ export default function StaticPage({ pageKey }) {
         ]}
       />
 
-      <div className="grid gap-10 lg:grid-cols-[220px_minmax(0,1fr)]">
+      <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-[220px_minmax(0,1fr)] lg:px-8">
         <nav aria-label="On this page" className="lg:sticky lg:top-24 lg:self-start">
           <p className="font-accent text-xs uppercase tracking-[0.16em] text-muted">Sections</p>
           <ul className="mt-3 space-y-2 border-t border-ink/15 pt-3 text-sm">

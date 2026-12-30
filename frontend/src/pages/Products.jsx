@@ -155,6 +155,15 @@ export default function Products() {
     setParams(next)
   }
 
+  const selectCategory = (slug) => {
+    const next = new URLSearchParams(params)
+    if (slug) next.set('category', slug)
+    else next.delete('category')
+    next.delete('page')
+    setState({ loading: true, error: null })
+    setParams(next)
+  }
+
   const resetFilters = () => {
     setFilterDraft({ key: '', values: { ...EMPTY_FILTERS } })
     setFiltersOpen(false)
@@ -234,11 +243,13 @@ export default function Products() {
   }
 
   const currentSort = params.get('sort') || 'newest'
+  const activeCategory = params.get('category') || ''
   const isFetching = state.loading || loadedKey !== params.toString()
 
   return (
     <div>
       <PageHeader
+        tone="ink"
         title="Shop all"
         subtitle="Browse activewear and sportswear by fit, color, category, or price."
         breadcrumbs={[
@@ -247,7 +258,47 @@ export default function Products() {
         ]}
       />
 
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-ink/12 pb-4">
+      {categories.length > 0 && (
+        <div className="border-b-2 border-ink bg-beige">
+          <div className="mx-auto flex w-full max-w-7xl gap-2 overflow-x-auto px-4 py-3 sm:px-6 lg:px-8" role="tablist" aria-label="Quick category filter">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!activeCategory}
+              onClick={() => selectCategory('')}
+              className={`shrink-0 border px-4 py-2 font-accent text-xs uppercase tracking-[0.12em] transition-colors ${
+                !activeCategory
+                  ? 'border-ink bg-ink text-white'
+                  : 'border-ink/25 bg-surface-elevated text-ink hover:border-ink'
+              }`}
+            >
+              All
+            </button>
+            {categories.map((category) => {
+              const selected = activeCategory === category.slug
+              return (
+                <button
+                  key={category.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => selectCategory(category.slug)}
+                  className={`shrink-0 border px-4 py-2 font-accent text-xs uppercase tracking-[0.12em] transition-colors ${
+                    selected
+                      ? 'border-ink bg-ink text-white'
+                      : 'border-ink/25 bg-surface-elevated text-ink hover:border-ink'
+                  }`}
+                >
+                  {category.name}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b-2 border-ink pb-4">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -316,7 +367,7 @@ export default function Products() {
           id="catalog-filters"
           onSubmit={applyFilters}
           aria-label="Product filters"
-          className={`${filtersOpen ? 'block' : 'hidden'} space-y-5 border border-ink/15 bg-surface-elevated p-5 lg:sticky lg:top-24 lg:block`}
+          className={`${filtersOpen ? 'block' : 'hidden'} space-y-5 border border-ink/20 border-t-4 border-t-ink bg-surface-elevated p-5 lg:sticky lg:top-24 lg:block`}
         >
           <div className="flex items-center justify-between gap-3 border-b border-ink/12 pb-3">
             <h2 className="font-accent text-xs uppercase tracking-[0.16em] text-ink">Filter products</h2>
@@ -552,6 +603,7 @@ export default function Products() {
             )
           )}
         </section>
+      </div>
       </div>
     </div>
   )

@@ -105,22 +105,31 @@ export default function Profile() {
     }
   }
 
-  if (state.loading) return <Loading variant="list" label="Loading profile..." />
+  if (state.loading) {
+    return (
+      <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <Loading variant="list" label="Loading profile..." />
+      </div>
+    )
+  }
   if (state.error) {
     return (
-      <ErrorState
-        message={state.error}
-        onRetry={() => {
-          setState((prev) => ({ ...prev, loading: true, error: null }))
-          setAddressRequestKey((value) => value + 1)
-        }}
-      />
+      <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <ErrorState
+          message={state.error}
+          onRetry={() => {
+            setState((prev) => ({ ...prev, loading: true, error: null }))
+            setAddressRequestKey((value) => value + 1)
+          }}
+        />
+      </div>
     )
   }
 
   return (
     <div>
       <PageHeader
+        tone="ink"
         title="Your profile"
         subtitle="Manage your account details and saved delivery addresses."
         breadcrumbs={[
@@ -128,12 +137,13 @@ export default function Profile() {
           { label: 'Profile' },
         ]}
         action={(
-          <Link to="/orders" className="text-sm font-semibold text-primary hover:underline">
-            View orders
+          <Link to="/orders" className="font-accent text-xs uppercase tracking-[0.14em] text-white/85 hover:text-atomic-tangerine focus-visible:outline-white">
+            View orders →
           </Link>
         )}
       />
 
+      <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
       {state.message && (
         <div role="status" className="mb-6 flex items-center gap-2.5 border border-success/35 bg-baltic-blue-900/40 p-4 text-sm text-steel-azure-300">
           <CheckIcon className="h-4 w-4 shrink-0 text-primary" />
@@ -270,6 +280,7 @@ export default function Profile() {
             submitLabel={editingId ? 'Update address' : 'Save address'}
           />
         </section>
+      </div>
       </div>
     </div>
   )

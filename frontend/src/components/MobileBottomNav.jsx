@@ -24,7 +24,7 @@ export default function MobileBottomNav({ user, itemCount = 0 }) {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-ink/15 bg-surface-elevated pb-[env(safe-area-inset-bottom)] text-ink md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-white/15 bg-ink pb-[env(safe-area-inset-bottom)] text-white md:hidden"
     >
       <ul className={`grid ${gridCols}`}>
         {navItems.map((item) => {
@@ -39,10 +39,10 @@ export default function MobileBottomNav({ user, itemCount = 0 }) {
                 end={item.end}
                 aria-label={label}
                 className={({ isActive }) =>
-                  `-mt-px flex min-h-16 flex-col items-center justify-center gap-1 border-t-2 px-1 py-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary motion-reduce:transition-none ${
+                  `-mt-0.5 flex min-h-16 flex-col items-center justify-center gap-1 border-t-2 px-1 py-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white motion-reduce:transition-none ${
                     isActive
-                      ? 'border-atomic-tangerine-300 text-ink'
-                      : 'border-transparent text-muted hover:text-ink'
+                      ? 'border-atomic-tangerine text-white'
+                      : 'border-transparent text-white/60 hover:text-white'
                   }`
                 }
               >
@@ -51,7 +51,7 @@ export default function MobileBottomNav({ user, itemCount = 0 }) {
                   {hasBadge && (
                     <span
                       aria-hidden="true"
-                      className="absolute -right-2.5 -top-1.5 inline-flex h-4 min-w-4 items-center justify-center bg-ink px-1 text-[0.6rem] font-bold leading-none text-white tabular-nums"
+                      className="absolute -right-2.5 -top-1.5 inline-flex h-4 min-w-4 items-center justify-center bg-atomic-tangerine-300 px-1 text-[0.6rem] font-bold leading-none text-white tabular-nums"
                     >
                       {item.badge > 99 ? '99+' : item.badge}
                     </span>

@@ -34,6 +34,7 @@ export default function Cart() {
   return (
     <div>
       <PageHeader
+        tone="ink"
         title="Your cart"
         subtitle={data.item_count > 0 ? `${data.item_count} ${data.item_count === 1 ? 'item' : 'items'} ready for checkout.` : 'Review items before checkout.'}
         breadcrumbs={[
@@ -41,12 +42,13 @@ export default function Cart() {
           { label: 'Cart' },
         ]}
         action={data.items.length > 0 ? (
-          <Link to="/products" className="text-sm font-semibold text-primary hover:underline">
-            Continue shopping
+          <Link to="/products" className="font-accent text-xs uppercase tracking-[0.14em] text-white/85 hover:text-atomic-tangerine focus-visible:outline-white">
+            Continue shopping →
           </Link>
         ) : null}
       />
 
+      <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
       {loading && <Loading variant="list" label="Loading cart..." />}
       {error && <ErrorState message={extractError(error)} onRetry={() => dispatch(fetchCart())} />}
       {!loading && !error && (
@@ -136,7 +138,7 @@ export default function Cart() {
               ))}
             </ul>
 
-            <aside className="border border-ink/15 border-t-2 border-t-ink bg-surface-elevated p-6 lg:sticky lg:top-24">
+            <aside className="border border-ink/20 border-t-4 border-t-ink bg-surface-elevated p-6 lg:sticky lg:top-24">
               <h2 className="font-heading text-lg font-bold text-ink">Order summary</h2>
               <div className="mt-5 space-y-2.5 text-sm text-ink tabular-nums">
                 <div className="flex justify-between">
@@ -166,6 +168,7 @@ export default function Cart() {
           </div>
         )
       )}
+      </div>
     </div>
   )
 }

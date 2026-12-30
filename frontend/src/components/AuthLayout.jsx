@@ -60,44 +60,60 @@ export default function AuthLayout({
   footer,
 }) {
   return (
-    <div className="mx-auto grid max-w-5xl overflow-hidden border border-ink/15 bg-surface-elevated lg:grid-cols-[0.95fr_1.05fr]">
-      <aside className="hidden flex-col justify-between bg-ink p-10 text-white lg:flex">
-        <BrandLogo tone="light" size="footer" className="text-white" />
+    <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+      <div className="mx-auto grid max-w-5xl overflow-hidden border-2 border-ink bg-surface-elevated lg:grid-cols-[0.95fr_1.05fr]">
+        <aside className="relative isolate hidden flex-col justify-between overflow-hidden bg-ink p-10 text-white lg:flex">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 420 520"
+            preserveAspectRatio="xMidYMid slice"
+            fill="none"
+            className="pointer-events-none absolute inset-0 z-0 h-full w-full"
+          >
+            <polygon points="220,-20 410,-20 300,540 110,540" fill="#004e89" fillOpacity="0.28" />
+            <polygon points="340,-20 420,-20 310,540 230,540" fill="#ff6b35" fillOpacity="0.2" />
+            <polygon points="-10,455 240,455 232,472 -18,472" fill="#ff6b35" fillOpacity="0.85" />
+          </svg>
 
-        <div className="my-12">
-          <h2 className="font-heading text-3xl font-bold leading-tight text-white">
-            Gear up fast.
-          </h2>
-          <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/75">
-            Sign in to check order status, update delivery addresses, and place your next sportswear order.
+          <div className="relative z-10">
+            <BrandLogo tone="light" size="footer" className="text-white" />
+          </div>
+
+          <div className="relative z-10 my-12">
+            <h2 className="font-heading text-4xl font-bold uppercase leading-[1.02] text-white">
+              Gear up fast.
+            </h2>
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/80">
+              Sign in to check order status, update delivery addresses, and place your next sportswear order.
+            </p>
+
+            <ul className="mt-8 space-y-3 border-t border-white/20 pt-6 text-sm text-white/90">
+              {HIGHLIGHTS.map((item) => (
+                <li key={item} className="flex items-center gap-3">
+                  <CheckIcon className="h-4 w-4 shrink-0 text-atomic-tangerine" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <p className="relative z-10 font-accent text-[0.68rem] uppercase tracking-[0.2em] text-white/60">
+            SP Sports Trendz
           </p>
+        </aside>
 
-          <ul className="mt-8 space-y-3 border-t border-white/15 pt-6 text-sm text-white/85">
-            {HIGHLIGHTS.map((item) => (
-              <li key={item} className="flex items-center gap-3">
-                <CheckIcon className="h-4 w-4 shrink-0 text-atomic-tangerine" />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <section className="border-t-4 border-t-atomic-tangerine-300 p-6 sm:p-10 lg:border-l-2 lg:border-l-ink lg:border-t-0">
+          <h1 className="font-heading text-2xl font-bold uppercase text-ink sm:text-3xl">{title}</h1>
+          {subtitle && <p className="mt-2 text-sm leading-relaxed text-muted">{subtitle}</p>}
 
-        <p className="font-accent text-[0.68rem] uppercase tracking-[0.18em] text-white/50">
-          SP Sports Trendz
-        </p>
-      </aside>
+          {error && <div className="mt-5">{error}</div>}
+          {status && <div className="mt-5">{status}</div>}
 
-      <section className="p-6 sm:p-10">
-        <h1 className="font-heading text-2xl font-bold text-ink sm:text-3xl">{title}</h1>
-        {subtitle && <p className="mt-2 text-sm leading-relaxed text-muted">{subtitle}</p>}
+          <div className="mt-6">{children}</div>
 
-        {error && <div className="mt-5">{error}</div>}
-        {status && <div className="mt-5">{status}</div>}
-
-        <div className="mt-6">{children}</div>
-
-        {footer && <div className="mt-6 border-t border-ink/12 pt-5">{footer}</div>}
-      </section>
+          {footer && <div className="mt-6 border-t border-ink/15 pt-5">{footer}</div>}
+        </section>
+      </div>
     </div>
   )
 }

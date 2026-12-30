@@ -74,8 +74,20 @@ export default function PaymentResult() {
     }
   }
 
-  if (state.loading) return <Loading label="Checking payment status..." />
-  if (state.error) return <ErrorState message={state.error} onRetry={loadOrder} />
+  if (state.loading) {
+    return (
+      <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <Loading label="Checking payment status..." />
+      </div>
+    )
+  }
+  if (state.error) {
+    return (
+      <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <ErrorState message={state.error} onRetry={loadOrder} />
+      </div>
+    )
+  }
   if (!order) return null
 
   const confirmed = order.order_status !== 'pending_payment' && order.order_status !== 'cancelled'
@@ -83,7 +95,8 @@ export default function PaymentResult() {
   const canRetry = pending && order.payment_method === 'razorpay'
 
   return (
-    <div className="mx-auto max-w-xl border border-ink/15 border-t-2 border-t-ink bg-surface-elevated p-6 text-center sm:p-10">
+    <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+    <div className="mx-auto max-w-xl border-2 border-ink border-t-4 border-t-atomic-tangerine-300 bg-surface-elevated p-6 text-center sm:p-10">
       <div
         role="status"
         aria-live="polite"
@@ -162,6 +175,7 @@ export default function PaymentResult() {
           Continue shopping
         </Link>
       </div>
+    </div>
     </div>
   )
 }

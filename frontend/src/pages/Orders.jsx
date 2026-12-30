@@ -39,6 +39,7 @@ export default function Orders() {
   return (
     <div>
       <PageHeader
+        tone="ink"
         title="Your orders"
         subtitle="Track order progress, payments, and delivery details."
         breadcrumbs={[
@@ -46,12 +47,13 @@ export default function Orders() {
           { label: 'Orders' },
         ]}
         action={(
-          <Link to="/products" className="text-sm font-semibold text-primary hover:underline">
-            Shop all
+          <Link to="/products" className="font-accent text-xs uppercase tracking-[0.14em] text-white/85 hover:text-atomic-tangerine focus-visible:outline-white">
+            Shop all →
           </Link>
         )}
       />
 
+      <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
       {state.loading && <Loading variant="list" label="Loading orders..." />}
       {state.error && <ErrorState message={state.error} onRetry={retryOrders} />}
       {!state.loading && !state.error && (
@@ -113,6 +115,7 @@ export default function Orders() {
           </div>
         )
       )}
+      </div>
     </div>
   )
 }
