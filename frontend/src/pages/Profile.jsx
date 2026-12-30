@@ -1,15 +1,25 @@
 import { useEffect, useState } from 'react'
 
+import { Link } from 'react-router-dom'
+
+import { useDispatch, useSelector } from 'react-redux'
+
 import { api, extractError } from '../api/client'
+import AddressForm from '../components/AddressForm'
+import { CheckIcon, MapPinIcon } from '../components/Icons'
 import Loading from '../components/Loading'
+import PageHeader from '../components/PageHeader'
 import { ErrorState } from '../components/StateViews'
+import { useGsapButton } from '../hooks/useGsapButton'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { updateProfile } from '../store/authSlice'
-import { useDispatch, useSelector } from 'react-redux'
 
 const blankAddress = {
   name: '', phone: '', address: '', city: '', state: '', pincode: '', country: 'India', is_default: false,
 }
+
+const INPUT_CLASS =
+  'mt-1.5 min-h-11 w-full border border-ink/25 bg-surface-elevated px-3 py-2 text-sm text-ink transition-colors focus:border-primary focus-visible:outline-primary'
 
 export default function Profile() {
   usePageTitle('Profile')
@@ -19,7 +29,9 @@ export default function Profile() {
   const [addresses, setAddresses] = useState([])
   const [addressForm, setAddressForm] = useState(blankAddress)
   const [editingId, setEditingId] = useState(null)
+  const [addressRequestKey, setAddressRequestKey] = useState(0)
   const [state, setState] = useState({ loading: true, error: null, message: '', actionError: null, saving: false })
+  const saveProfileRef = useGsapButton({ hoverScale: 1.015 })
 
   useEffect(() => {
     if (user) {
@@ -37,7 +49,7 @@ export default function Profile() {
         if (active) setState({ loading: false, error: extractError(error) })
       })
     return () => { active = false }
-  }, [user])
+  }, [user, addressRequestKey])
 
   const saveProfile = async (event) => {
     event.preventDefault()
@@ -71,10 +83,7 @@ export default function Profile() {
     try {
       if (editingId) {
         const { data } = await api.put(`/addresses/${editingId}/`, addressForm)
-        setAddresses((prev) => prev.map((a) => (a.id === editingId ? data : a)))
-        if (addressForm.is_default) {
-          setAddresses((prev) => prev.map((a) => (a.id === editingId ? data : { ...a, is_default: false })))
-        }
+        setAddresses((prev) => prev.map((a) => (a.id === editingId ? data : (addressForm.is_default ? { ...a, is_default: false } : a))))
       } else {
         const { data } = await api.post('/addresses/', addressForm)
         setAddresses((prev) => [data, ...prev.map((a) => (addressForm.is_default ? { ...a, is_default: false } : a))])
@@ -96,89 +105,172 @@ export default function Profile() {
     }
   }
 
-  if (state.loading) return <Loading label="Loading profile..." />
-  if (state.error) return <ErrorState message={state.error} onRetry={() => window.location.reload()} />
+  if (state.loading) return <Loading variant="list" label="Loading profile..." />
+  if (state.error) {
+    return (
+      <ErrorState
+        message={state.error}
+        onRetry={() => {
+          setState((prev) => ({ ...prev, loading: true, error: null }))
+          setAddressRequestKey((value) => value + 1)
+        }}
+      />
+    )
+  }
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-extrabold text-gray-900">Your profile</h1>
-      {state.message && <p className="rounded-lg bg-green-50 p-3 text-sm text-green-800" role="status">{state.message}</p>}
-      {state.actionError && <ErrorState message={state.actionError} />}
+    <div>
+      <PageHeader
+        title="Your profile"
+        subtitle="Manage your account details and saved delivery addresses."
+        breadcrumbs={[
+          { label: 'Home', to: '/' },
+          { label: 'Profile' },
+        ]}
+        action={(
+          <Link to="/orders" className="text-sm font-semibold text-primary hover:underline">
+            View orders
+          </Link>
+        )}
+      />
 
-      <section className="rounded-xl border border-gray-200 bg-white p-5">
-        <h2 className="text-base font-bold text-gray-900">Account details</h2>
-        <form onSubmit={saveProfile} className="mt-4 grid gap-4 sm:grid-cols-2">
-          <label className="text-xs font-semibold text-gray-700">Full name
-            <input required value={profile.full_name} onChange={(e) => setProfile({ ...profile, full_name: e.target.value })} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal" />
-          </label>
-          <label className="text-xs font-semibold text-gray-700">Email
-            <input type="email" value={profile.email} disabled className="mt-1 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm font-normal text-gray-500" />
-          </label>
-          <label className="text-xs font-semibold text-gray-700">Phone
-            <input value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal" />
-          </label>
-          <div className="flex items-end">
-            <button type="submit" disabled={state.saving} className="rounded-lg bg-gray-900 px-5 py-2 text-sm font-semibold text-white hover:bg-gray-700 disabled:opacity-50">
-              Save profile
-            </button>
-          </div>
-        </form>
-      </section>
-
-      <section className="rounded-xl border border-gray-200 bg-white p-5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-gray-900">Saved addresses</h2>
-          {editingId && <button type="button" onClick={cancelEdit} className="text-sm font-semibold text-red-600 hover:underline">Cancel edit</button>}
+      {state.message && (
+        <div role="status" className="mb-6 flex items-center gap-2.5 border border-success/35 bg-baltic-blue-900/40 p-4 text-sm text-steel-azure-300">
+          <CheckIcon className="h-4 w-4 shrink-0 text-primary" />
+          <span>{state.message}</span>
         </div>
-        <div className="mt-4 space-y-3">
-          {addresses.map((address) => (
-            <div key={address.id} className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-gray-200 p-3 text-sm">
-              <div>
-                <p className="font-bold text-gray-900">{address.name} {address.is_default && <span className="rounded bg-gray-200 px-1.5 py-0.5 text-xs font-semibold">Default</span>}</p>
-                <p className="text-gray-600">{address.address}, {address.city}, {address.state} {address.pincode}, {address.country}</p>
-                <p className="text-gray-600">{address.phone}</p>
-              </div>
-              <div className="flex gap-3 text-xs font-semibold">
-                <button type="button" onClick={() => startEdit(address)} className="text-gray-900 hover:underline">Edit</button>
-                <button type="button" onClick={() => deleteAddress(address.id)} className="text-red-600 hover:underline">Delete</button>
-              </div>
+      )}
+      {state.actionError && <div className="mb-6"><ErrorState message={state.actionError} /></div>}
+
+      <div className="space-y-8">
+        <section className="border border-ink/15 bg-surface-elevated p-5 sm:p-6" aria-labelledby="account-details-heading">
+          <h2 id="account-details-heading" className="font-heading border-b border-ink/12 pb-4 text-lg font-bold text-ink">
+            Account details
+          </h2>
+          <form onSubmit={saveProfile} className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+              <label htmlFor="profile-full-name" className="block text-sm font-semibold text-ink">
+                Full name
+              </label>
+              <input
+                id="profile-full-name"
+                name="full_name"
+                type="text"
+                required
+                autoComplete="name"
+                value={profile.full_name}
+                onChange={(event) => setProfile({ ...profile, full_name: event.target.value })}
+                className={INPUT_CLASS}
+              />
             </div>
-          ))}
-          {addresses.length === 0 && <p className="text-sm text-gray-600">No saved addresses yet.</p>}
-        </div>
 
-        <form onSubmit={saveAddress} className="mt-5 grid gap-3 rounded-lg border border-gray-200 p-4 sm:grid-cols-2">
-          <h3 className="font-bold text-gray-900 sm:col-span-2">{editingId ? 'Edit address' : 'Add address'}</h3>
-          <label className="text-xs font-semibold text-gray-700">Name
-            <input required value={addressForm.name} onChange={(e) => setAddressForm({ ...addressForm, name: e.target.value })} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal" />
-          </label>
-          <label className="text-xs font-semibold text-gray-700">Phone
-            <input required value={addressForm.phone} onChange={(e) => setAddressForm({ ...addressForm, phone: e.target.value })} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal" />
-          </label>
-          <label className="text-xs font-semibold text-gray-700 sm:col-span-2">Address
-            <textarea required rows="2" value={addressForm.address} onChange={(e) => setAddressForm({ ...addressForm, address: e.target.value })} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal" />
-          </label>
-          <label className="text-xs font-semibold text-gray-700">City
-            <input required value={addressForm.city} onChange={(e) => setAddressForm({ ...addressForm, city: e.target.value })} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal" />
-          </label>
-          <label className="text-xs font-semibold text-gray-700">State
-            <input required value={addressForm.state} onChange={(e) => setAddressForm({ ...addressForm, state: e.target.value })} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal" />
-          </label>
-          <label className="text-xs font-semibold text-gray-700">Pincode
-            <input required value={addressForm.pincode} onChange={(e) => setAddressForm({ ...addressForm, pincode: e.target.value })} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal" />
-          </label>
-          <label className="text-xs font-semibold text-gray-700">Country
-            <input required value={addressForm.country} onChange={(e) => setAddressForm({ ...addressForm, country: e.target.value })} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal" />
-          </label>
-          <label className="flex items-center gap-2 text-sm text-gray-700 sm:col-span-2">
-            <input type="checkbox" checked={addressForm.is_default} onChange={(e) => setAddressForm({ ...addressForm, is_default: e.target.checked })} />
-            Default address
-          </label>
-          <button type="submit" disabled={state.saving} className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50 sm:col-span-2">
-            {state.saving ? 'Saving...' : editingId ? 'Update address' : 'Save address'}
-          </button>
-        </form>
-      </section>
+            <div>
+              <label htmlFor="profile-email" className="block text-sm font-semibold text-ink">
+                Email
+              </label>
+              <input
+                id="profile-email"
+                name="email"
+                type="email"
+                value={profile.email}
+                disabled
+                className="mt-1.5 min-h-11 w-full border border-ink/12 bg-surface-muted px-3 py-2 text-sm text-muted"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="profile-phone" className="block text-sm font-semibold text-ink">
+                Phone
+              </label>
+              <input
+                id="profile-phone"
+                name="phone"
+                type="tel"
+                autoComplete="tel"
+                value={profile.phone}
+                onChange={(event) => setProfile({ ...profile, phone: event.target.value })}
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div className="sm:col-span-2 lg:col-span-3">
+              <button
+                ref={saveProfileRef}
+                type="submit"
+                disabled={state.saving}
+                aria-busy={state.saving}
+                className="inline-flex min-h-11 items-center bg-atomic-tangerine-300 px-6 py-2.5 text-sm font-bold text-white transition-colors hover:bg-atomic-tangerine-200 focus-visible:outline-primary disabled:opacity-60 motion-reduce:transition-none"
+              >
+                {state.saving ? 'Saving...' : 'Save profile'}
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section className="space-y-6" aria-labelledby="saved-addresses-heading">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/15 pb-3">
+            <div className="flex items-center gap-2.5">
+              <MapPinIcon className="h-5 w-5 text-ink" />
+              <h2 id="saved-addresses-heading" className="font-heading text-lg font-bold text-ink">
+                Saved addresses
+              </h2>
+            </div>
+            {editingId && (
+              <button type="button" onClick={cancelEdit} className="text-sm font-semibold text-primary hover:underline">
+                Cancel edit
+              </button>
+            )}
+          </div>
+
+          {addresses.length > 0 ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {addresses.map((address) => (
+                <div
+                  key={address.id}
+                  className="flex flex-col justify-between border border-ink/15 bg-surface-elevated p-5 text-sm"
+                >
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-bold text-ink">{address.name}</p>
+                      {address.is_default && (
+                        <span className="border border-ink/25 bg-surface-muted px-2 py-0.5 font-accent text-[0.62rem] uppercase tracking-[0.12em] text-ink">
+                          Default
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-2 leading-relaxed text-muted">
+                      {address.address}, {address.city}, {address.state} {address.pincode}, {address.country}
+                    </p>
+                    <p className="mt-1 text-muted">{address.phone}</p>
+                  </div>
+
+                  <div className="mt-4 flex gap-4 border-t border-ink/10 pt-3 font-accent text-[0.7rem] uppercase tracking-[0.12em]">
+                    <button type="button" onClick={() => startEdit(address)} className="text-ink hover:underline">
+                      Edit
+                    </button>
+                    <button type="button" onClick={() => deleteAddress(address.id)} className="text-danger hover:underline">
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-muted">No saved addresses yet.</p>
+          )}
+
+          <AddressForm
+            title={editingId ? 'Edit address' : 'Add address'}
+            idPrefix="profile-address"
+            value={addressForm}
+            onChange={setAddressForm}
+            onSubmit={saveAddress}
+            onCancel={editingId ? cancelEdit : undefined}
+            submitting={state.saving}
+            submitLabel={editingId ? 'Update address' : 'Save address'}
+          />
+        </section>
+      </div>
     </div>
   )
 }

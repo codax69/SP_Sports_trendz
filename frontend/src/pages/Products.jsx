@@ -1,23 +1,43 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useSearchParams } from 'react-router-dom'
 
-import { cachedGet, extractError } from '../api/client'
+import { api, extractError } from '../api/client'
+import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, FilterIcon } from '../components/Icons'
 import Loading from '../components/Loading'
+import PageHeader from '../components/PageHeader'
 import ProductCard from '../components/ProductCard'
 import { EmptyState, ErrorState } from '../components/StateViews'
+import { useGsapButton } from '../hooks/useGsapButton'
 import { usePageTitle } from '../hooks/usePageTitle'
 
-const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL']
-const COLORS = ['Black', 'White', 'Red', 'Blue', 'Grey', 'Green']
+const EMPTY_FILTERS = {
+  search: '', category: '', size: '', color: '', min_price: '', max_price: '', sort: 'newest', featured: false,
+}
+const PRICE_RANGE_MAX = 5000
 
-export default function Products() {
-  usePageTitle('Shop')
-  const [params, setParams] = useSearchParams()
-  const [categories, setCategories] = useState([])
-  const [result, setResult] = useState({ results: [], count: 0, next: null, previous: null })
-  const [loadedKey, setLoadedKey] = useState('')
-  const [filters, setFilters] = useState({
+function clampPrice(value, fallback) {
+  if (value === '' || value == null) return fallback
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? Math.min(PRICE_RANGE_MAX, Math.max(0, parsed)) : fallback
+}
+
+function formatRupees(value) {
+  return Number(value).toLocaleString('en-IN')
+}
+
+const SORT_LABELS = {
+  newest: 'Newest',
+  price_asc: 'Price: low to high',
+  price_desc: 'Price: high to low',
+  name: 'Name',
+}
+
+const INPUT_CLASS =
+  'mt-1.5 min-h-10 w-full border border-ink/25 bg-surface-elevated px-3 py-2 text-sm font-normal text-ink placeholder:text-muted/60 transition-colors focus:border-primary focus-visible:outline-primary'
+
+function filtersFromParams(params) {
+  return {
     search: params.get('search') || '',
     category: params.get('category') || '',
     size: params.get('size') || '',
@@ -26,14 +46,45 @@ export default function Products() {
     max_price: params.get('max_price') || '',
     sort: params.get('sort') || 'newest',
     featured: params.get('featured') === 'true',
-  })
-  const [state, setState] = useState({ loading: true, error: null })
+  }
+}
 
+export default function Products() {
+  usePageTitle('Shop')
+  const [params, setParams] = useSearchParams()
+  const [categories, setCategories] = useState([])
+  const [categoriesError, setCategoriesError] = useState(null)
+  const [categoriesRequestKey, setCategoriesRequestKey] = useState(0)
+  const [result, setResult] = useState({ results: [], count: 0, next: null, previous: null })
+  const [loadedKey, setLoadedKey] = useState('')
+  const [requestKey, setRequestKey] = useState(0)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [filterDraft, setFilterDraft] = useState(() => ({ key: params.toString(), values: filtersFromParams(params) }))
+  const filters = filterDraft.key === params.toString() ? filterDraft.values : filtersFromParams(params)
+  const rawMinPrice = clampPrice(filters.min_price, 0)
+  const rawMaxPrice = clampPrice(filters.max_price, PRICE_RANGE_MAX)
+  const selectedMinPrice = Math.min(rawMinPrice, rawMaxPrice)
+  const selectedMaxPrice = Math.max(rawMinPrice, rawMaxPrice)
+  const sliderTrackRef = useRef(null)
+  const draggingPriceHandleRef = useRef(null)
+  const priceThumbRefs = useRef({ min: null, max: null })
+  const [state, setState] = useState({ loading: true, error: null })
+  const applyBtnRef = useGsapButton({ hoverScale: 1.015 })
   const page = Number(params.get('page') || 1)
 
   useEffect(() => {
-    cachedGet('/categories/', {}, 300_000).then((res) => setCategories(res.data)).catch(() => {})
-  }, [])
+    let active = true
+    api.get('/categories/')
+      .then((response) => {
+        if (!active) return
+        setCategories(response.data)
+        setCategoriesError(null)
+      })
+      .catch((error) => {
+        if (active) setCategoriesError(extractError(error))
+      })
+    return () => { active = false }
+  }, [categoriesRequestKey])
 
   useEffect(() => {
     let active = true
@@ -42,22 +93,37 @@ export default function Products() {
       if (value !== '' && key !== 'page') query[key] = value
     }
     query.page = page
-    cachedGet('/products/', { params: query }, 60_000)
-      .then((res) => {
-        if (active) {
-          setResult(res.data)
-          setLoadedKey(params.toString())
-          setState({ loading: false, error: null })
-        }
+    api.get('/products/', { params: query })
+      .then((response) => {
+        if (!active) return
+        setResult(response.data)
+        setLoadedKey(params.toString())
+        setState({ loading: false, error: null })
       })
       .catch((error) => {
-        if (active) {
-          setLoadedKey(params.toString())
-          setState({ loading: false, error: extractError(error) })
-        }
+        if (!active) return
+        setLoadedKey(params.toString())
+        setState({ loading: false, error: extractError(error) })
       })
+
     return () => { active = false }
-  }, [params, page])
+  }, [params, page, requestKey])
+
+  const activeChips = useMemo(() => {
+    const chips = []
+    const current = filtersFromParams(params)
+    if (current.search) chips.push({ key: 'search', label: `Search: ${current.search}` })
+    if (current.category) {
+      const match = categories.find((cat) => cat.slug === current.category)
+      chips.push({ key: 'category', label: `Category: ${match?.name || current.category}` })
+    }
+    if (current.size) chips.push({ key: 'size', label: `Size: ${current.size}` })
+    if (current.color) chips.push({ key: 'color', label: `Color: ${current.color}` })
+    if (current.min_price) chips.push({ key: 'min_price', label: `Min ₹${current.min_price}` })
+    if (current.max_price) chips.push({ key: 'max_price', label: `Max ₹${current.max_price}` })
+    if (current.featured) chips.push({ key: 'featured', label: 'Featured' })
+    return chips
+  }, [params, categories])
 
   const applyFilters = (event) => {
     event.preventDefault()
@@ -66,126 +132,426 @@ export default function Products() {
       if (value === true) next.set(key, 'true')
       else if (value !== '' && value !== false) next.set(key, String(value))
     }
+    setFiltersOpen(false)
+    if (next.toString() !== params.toString()) {
+      setState({ loading: true, error: null })
+      setParams(next)
+    }
+  }
+
+  const removeChip = (key) => {
+    const next = new URLSearchParams(params)
+    next.delete(key)
+    next.delete('page')
+    setState({ loading: true, error: null })
+    setParams(next)
+  }
+
+  const changeSort = (sortValue) => {
+    const next = new URLSearchParams(params)
+    next.set('sort', sortValue)
+    next.delete('page')
+    setState({ loading: true, error: null })
     setParams(next)
   }
 
   const resetFilters = () => {
-    const empty = {
-      search: '', category: '', size: '', color: '',
-      min_price: '', max_price: '', sort: 'newest', featured: false,
+    setFilterDraft({ key: '', values: { ...EMPTY_FILTERS } })
+    setFiltersOpen(false)
+    if (params.toString()) {
+      setState({ loading: true, error: null })
+      setParams(new URLSearchParams())
     }
-    setFilters(empty)
-    setParams(new URLSearchParams())
   }
 
   const changePage = (newPage) => {
     const next = new URLSearchParams(params)
     next.set('page', String(newPage))
+    setState({ loading: true, error: null })
     setParams(next)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const update = (field, value) => setFilters((prev) => ({ ...prev, [field]: value }))
+  const update = (field, value) => setFilterDraft({
+    key: params.toString(),
+    values: { ...filters, [field]: value },
+  })
+
+  const updatePriceRange = (handle, value) => {
+    const nextMin = handle === 'min' ? Math.min(value, selectedMaxPrice) : selectedMinPrice
+    const nextMax = handle === 'max' ? Math.max(value, selectedMinPrice) : selectedMaxPrice
+    setFilterDraft({
+      key: params.toString(),
+      values: {
+        ...filters,
+        min_price: nextMin === 0 ? '' : String(nextMin),
+        max_price: nextMax === PRICE_RANGE_MAX ? '' : String(nextMax),
+      },
+    })
+  }
+
+  const priceFromPointer = (clientX) => {
+    const bounds = sliderTrackRef.current?.getBoundingClientRect()
+    if (!bounds?.width) return 0
+    const position = Math.min(1, Math.max(0, (clientX - bounds.left) / bounds.width))
+    return Math.round((position * PRICE_RANGE_MAX) / 50) * 50
+  }
+
+  const handlePricePointerDown = (event) => {
+    const value = priceFromPointer(event.clientX)
+    const thumb = event.target.closest('[data-price-handle]')
+    const handle = thumb?.dataset.priceHandle
+      || (Math.abs(value - selectedMinPrice) <= Math.abs(value - selectedMaxPrice) ? 'min' : 'max')
+    draggingPriceHandleRef.current = handle
+    sliderTrackRef.current.setPointerCapture(event.pointerId)
+    priceThumbRefs.current[handle]?.focus()
+    updatePriceRange(handle, value)
+    event.preventDefault()
+  }
+
+  const handlePricePointerMove = (event) => {
+    if (!draggingPriceHandleRef.current) return
+    updatePriceRange(draggingPriceHandleRef.current, priceFromPointer(event.clientX))
+    event.preventDefault()
+  }
+
+  const handlePriceKeyDown = (event, handle) => {
+    const currentValue = handle === 'min' ? selectedMinPrice : selectedMaxPrice
+    const lowerBound = handle === 'min' ? 0 : selectedMinPrice
+    const upperBound = handle === 'min' ? selectedMaxPrice : PRICE_RANGE_MAX
+    let nextValue = currentValue
+
+    if (event.key === 'ArrowRight' || event.key === 'ArrowUp') nextValue += 50
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') nextValue -= 50
+    else if (event.key === 'PageUp') nextValue += 500
+    else if (event.key === 'PageDown') nextValue -= 500
+    else if (event.key === 'Home') nextValue = lowerBound
+    else if (event.key === 'End') nextValue = upperBound
+    else return
+
+    event.preventDefault()
+    updatePriceRange(handle, Math.min(upperBound, Math.max(lowerBound, nextValue)))
+  }
+
+  const currentSort = params.get('sort') || 'newest'
+  const isFetching = state.loading || loadedKey !== params.toString()
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold text-gray-900">Shop all products</h1>
-        <p className="mt-1 text-sm text-gray-600">Find your fit with filters for category, size, color and price.</p>
+    <div>
+      <PageHeader
+        title="Shop all"
+        subtitle="Browse activewear and sportswear by fit, color, category, or price."
+        breadcrumbs={[
+          { label: 'Home', to: '/' },
+          { label: 'Shop' },
+        ]}
+      />
+
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-ink/12 pb-4">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((open) => !open)}
+            aria-expanded={filtersOpen}
+            aria-controls="catalog-filters"
+            className="inline-flex min-h-10 items-center gap-2 border border-ink/25 bg-surface-elevated px-3.5 text-sm font-semibold text-ink transition-colors hover:border-ink hover:bg-surface-muted lg:hidden"
+          >
+            <FilterIcon className="h-4 w-4" />
+            <span>Filters</span>
+            {activeChips.length > 0 && (
+              <span className="inline-flex h-5 min-w-5 items-center justify-center bg-ink px-1 text-xs font-bold leading-none text-white">
+                {activeChips.length}
+              </span>
+            )}
+          </button>
+          <p className="text-sm text-muted tabular-nums" aria-live="polite">
+            {isFetching ? 'Updating...' : `${result.count} ${result.count === 1 ? 'product' : 'products'}`}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <label htmlFor="toolbar-sort" className="font-accent text-xs uppercase tracking-[0.14em] text-muted">
+            Sort
+          </label>
+          <select
+            id="toolbar-sort"
+            name="toolbar_sort"
+            value={currentSort}
+            onChange={(event) => changeSort(event.target.value)}
+            className="min-h-10 border border-ink/25 bg-surface-elevated px-3 py-1.5 text-sm font-medium text-ink focus:border-primary focus-visible:outline-primary"
+          >
+            {Object.entries(SORT_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+        </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
-        <form onSubmit={applyFilters} className="space-y-4 rounded-xl border border-gray-200 bg-white p-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-gray-900">Filters</h2>
-            <button type="button" onClick={resetFilters} className="text-xs font-semibold text-red-600 hover:underline">Reset</button>
+      {activeChips.length > 0 && (
+        <div className="mb-6 flex flex-wrap items-center gap-2" aria-label="Active filters">
+          {activeChips.map((chip) => (
+            <button
+              key={chip.key}
+              type="button"
+              onClick={() => removeChip(chip.key)}
+              aria-label={`Remove filter ${chip.label}`}
+              className="inline-flex min-h-8 items-center gap-1.5 border border-ink/25 bg-surface-elevated px-2.5 py-1 text-xs font-semibold text-ink transition-colors hover:border-ink hover:bg-surface-muted"
+            >
+              <span>{chip.label}</span>
+              <CloseIcon className="h-3.5 w-3.5 text-muted" />
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="px-2 py-1 text-xs font-semibold text-primary hover:underline"
+          >
+            Clear all
+          </button>
+        </div>
+      )}
+
+      <div className="grid items-start gap-8 lg:grid-cols-[16.5rem_minmax(0,1fr)]">
+        <form
+          id="catalog-filters"
+          onSubmit={applyFilters}
+          aria-label="Product filters"
+          className={`${filtersOpen ? 'block' : 'hidden'} space-y-5 border border-ink/15 bg-surface-elevated p-5 lg:sticky lg:top-24 lg:block`}
+        >
+          <div className="flex items-center justify-between gap-3 border-b border-ink/12 pb-3">
+            <h2 className="font-accent text-xs uppercase tracking-[0.16em] text-ink">Filter products</h2>
+            <button type="button" onClick={resetFilters} className="text-xs font-semibold text-primary hover:underline">
+              Reset
+            </button>
           </div>
-          <label className="block text-xs font-semibold text-gray-700">
-            Search
+
+          {categoriesError && (
+            <ErrorState message={categoriesError} onRetry={() => setCategoriesRequestKey((value) => value + 1)} />
+          )}
+
+          <div>
+            <label htmlFor="filter-search" className="block text-sm font-semibold text-ink">
+              Search
+            </label>
             <input
+              id="filter-search"
+              name="search"
               type="search"
               value={filters.search}
-              onChange={(e) => update('search', e.target.value)}
+              onChange={(event) => update('search', event.target.value)}
               placeholder="Product name"
-              className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal"
+              className={INPUT_CLASS}
             />
-          </label>
-          <label className="block text-xs font-semibold text-gray-700">
-            Category
-            <select value={filters.category} onChange={(e) => update('category', e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-normal">
-              <option value="">All</option>
-              {categories.map((cat) => <option key={cat.id} value={cat.slug}>{cat.name}</option>)}
-            </select>
-          </label>
-          <div className="grid grid-cols-2 gap-2">
-            <label className="block text-xs font-semibold text-gray-700">
-              Size
-              <select value={filters.size} onChange={(e) => update('size', e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-normal">
-                <option value="">All</option>
-                {SIZES.map((s) => <option key={s} value={s}>{s}</option>)}
-              </select>
-            </label>
-            <label className="block text-xs font-semibold text-gray-700">
-              Color
-              <select value={filters.color} onChange={(e) => update('color', e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-normal">
-                <option value="">All</option>
-                {COLORS.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
-            </label>
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <label className="block text-xs font-semibold text-gray-700">
-              Min price
-              <input type="number" min="0" value={filters.min_price} onChange={(e) => update('min_price', e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal" />
+
+          <div>
+            <label htmlFor="filter-category" className="block text-sm font-semibold text-ink">
+              Category
             </label>
-            <label className="block text-xs font-semibold text-gray-700">
-              Max price
-              <input type="number" min="0" value={filters.max_price} onChange={(e) => update('max_price', e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal" />
-            </label>
-          </div>
-          <label className="block text-xs font-semibold text-gray-700">
-            Sort by
-            <select value={filters.sort} onChange={(e) => update('sort', e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-normal">
-              <option value="newest">Newest</option>
-              <option value="price_asc">Price: low to high</option>
-              <option value="price_desc">Price: high to low</option>
-              <option value="name">Name</option>
+            <select
+              id="filter-category"
+              name="category"
+              value={filters.category}
+              onChange={(event) => update('category', event.target.value)}
+              className={INPUT_CLASS}
+            >
+              <option value="">All categories</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.slug}>{category.name}</option>
+              ))}
             </select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="filter-size" className="block text-sm font-semibold text-ink">
+                Size
+              </label>
+              <input
+                id="filter-size"
+                name="size"
+                type="text"
+                value={filters.size}
+                onChange={(event) => update('size', event.target.value)}
+                placeholder="e.g. M"
+                className={INPUT_CLASS}
+              />
+            </div>
+            <div>
+              <label htmlFor="filter-color" className="block text-sm font-semibold text-ink">
+                Color
+              </label>
+              <input
+                id="filter-color"
+                name="color"
+                type="text"
+                value={filters.color}
+                onChange={(event) => update('color', event.target.value)}
+                placeholder="Any"
+                className={INPUT_CLASS}
+              />
+            </div>
+          </div>
+
+          <fieldset>
+            <legend className="text-sm font-semibold text-ink">Price range</legend>
+            <div className="mt-2 flex items-center justify-between text-sm font-semibold tabular-nums text-ink" aria-live="polite">
+              <output>₹{formatRupees(selectedMinPrice)}</output>
+              <span aria-hidden="true" className="text-muted">–</span>
+              <output>₹{formatRupees(selectedMaxPrice)}</output>
+            </div>
+            <div
+              ref={sliderTrackRef}
+              className="price-range-control relative mt-1 h-8 w-full cursor-pointer"
+              onPointerDown={handlePricePointerDown}
+              onPointerMove={handlePricePointerMove}
+              onPointerUp={() => { draggingPriceHandleRef.current = null }}
+              onPointerCancel={() => { draggingPriceHandleRef.current = null }}
+            >
+              <span aria-hidden="true" className="absolute left-0 top-1/2 h-1 w-full -translate-y-1/2 bg-line" />
+              <span
+                aria-hidden="true"
+                className="absolute top-1/2 h-1 -translate-y-1/2 bg-primary"
+                style={{
+                  left: `${(selectedMinPrice / PRICE_RANGE_MAX) * 100}%`,
+                  width: `${((selectedMaxPrice - selectedMinPrice) / PRICE_RANGE_MAX) * 100}%`,
+                }}
+              />
+              <button
+                ref={(node) => { priceThumbRefs.current.min = node }}
+                type="button"
+                role="slider"
+                data-price-handle="min"
+                aria-label="Minimum price"
+                aria-describedby="price-range-limits"
+                aria-valuemin="0"
+                aria-valuemax={selectedMaxPrice}
+                aria-valuenow={selectedMinPrice}
+                aria-valuetext={`₹${formatRupees(selectedMinPrice)}`}
+                onKeyDown={(event) => handlePriceKeyDown(event, 'min')}
+                className="absolute top-1/2 z-10 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 border border-page bg-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                style={{ left: `${(selectedMinPrice / PRICE_RANGE_MAX) * 100}%` }}
+              />
+              <button
+                ref={(node) => { priceThumbRefs.current.max = node }}
+                type="button"
+                role="slider"
+                data-price-handle="max"
+                aria-label="Maximum price"
+                aria-describedby="price-range-limits"
+                aria-valuemin={selectedMinPrice}
+                aria-valuemax={PRICE_RANGE_MAX}
+                aria-valuenow={selectedMaxPrice}
+                aria-valuetext={`₹${formatRupees(selectedMaxPrice)}`}
+                onKeyDown={(event) => handlePriceKeyDown(event, 'max')}
+                className="absolute top-1/2 z-10 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 border border-page bg-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                style={{ left: `${(selectedMaxPrice / PRICE_RANGE_MAX) * 100}%` }}
+              />
+            </div>
+            <div id="price-range-limits" className="flex justify-between text-xs text-muted tabular-nums">
+              <span>₹0</span>
+              <span>₹{formatRupees(PRICE_RANGE_MAX)}</span>
+            </div>
+          </fieldset>
+
+          <div>
+            <label htmlFor="filter-sort" className="block text-sm font-semibold text-ink">
+              Sort by
+            </label>
+            <select
+              id="filter-sort"
+              name="sort"
+              value={filters.sort}
+              onChange={(event) => update('sort', event.target.value)}
+              className={INPUT_CLASS}
+            >
+              {Object.entries(SORT_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </select>
+          </div>
+
+          <label htmlFor="filter-featured" className="flex cursor-pointer items-center gap-2.5 text-sm text-ink">
+            <input
+              id="filter-featured"
+              name="featured"
+              type="checkbox"
+              checked={filters.featured}
+              onChange={(event) => update('featured', event.target.checked)}
+              className="h-4 w-4 border border-ink/30"
+            />
+            Featured products only
           </label>
-          <label className="flex items-center gap-2 text-sm text-gray-700">
-            <input type="checkbox" checked={filters.featured} onChange={(e) => update('featured', e.target.checked)} />
-            Featured only
-          </label>
-          <button type="submit" className="w-full rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700">
+
+          <button
+            ref={applyBtnRef}
+            type="submit"
+            className="min-h-11 w-full bg-atomic-tangerine-300 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-atomic-tangerine-200 focus-visible:outline-primary motion-reduce:transition-none"
+          >
             Apply filters
           </button>
         </form>
 
-        <div>
-          <p className="mb-3 text-sm text-gray-600">{result.count} product{result.count === 1 ? '' : 's'}</p>
-          {(state.loading || loadedKey !== params.toString()) && <Loading label="Loading products..." />}
-          {state.error && <ErrorState message={state.error} onRetry={() => setParams(new URLSearchParams(params))} />}
-          {!state.loading && loadedKey === params.toString() && !state.error && (
+        <section aria-label="Products">
+          {isFetching && <Loading variant="grid" label="Loading products..." />}
+          {!isFetching && state.error && (
+            <ErrorState
+              message={state.error}
+              onRetry={() => {
+                setState({ loading: true, error: null })
+                setRequestKey((value) => value + 1)
+              }}
+            />
+          )}
+          {!isFetching && !state.error && (
             result.results.length ? (
               <>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-5">
                   {result.results.map((product) => <ProductCard key={product.id} product={product} />)}
                 </div>
                 {(result.next || result.previous) && (
-                  <div className="mt-6 flex items-center justify-center gap-4">
-                    <button type="button" disabled={!result.previous} onClick={() => changePage(page - 1)} className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium disabled:opacity-40">
-                      Previous
+                  <nav className="mt-10 flex items-center justify-center gap-3 border-t border-ink/12 pt-6" aria-label="Product pages">
+                    <button
+                      type="button"
+                      disabled={!result.previous}
+                      onClick={() => changePage(page - 1)}
+                      className="inline-flex min-h-10 items-center gap-1.5 border border-ink/25 bg-surface-elevated px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-ink hover:bg-surface-muted disabled:opacity-40"
+                    >
+                      <ChevronLeftIcon className="h-4 w-4" />
+                      <span>Previous</span>
                     </button>
-                    <span className="text-sm text-gray-600">Page {page}</span>
-                    <button type="button" disabled={!result.next} onClick={() => changePage(page + 1)} className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium disabled:opacity-40">
-                      Next
+                    <span className="px-3 font-accent text-xs uppercase tracking-[0.14em] text-muted tabular-nums" aria-current="page">
+                      Page {page}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={!result.next}
+                      onClick={() => changePage(page + 1)}
+                      className="inline-flex min-h-10 items-center gap-1.5 border border-ink/25 bg-surface-elevated px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-ink hover:bg-surface-muted disabled:opacity-40"
+                    >
+                      <span>Next</span>
+                      <ChevronRightIcon className="h-4 w-4" />
                     </button>
-                  </div>
+                  </nav>
                 )}
               </>
-            ) : <EmptyState title="No products found" description="Try changing or clearing your filters." />
+            ) : (
+              <EmptyState
+                title="No products found"
+                description="Try changing or clearing your filters to view more gear."
+                action={(
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="inline-flex min-h-10 items-center bg-ink px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary"
+                  >
+                    Clear filters
+                  </button>
+                )}
+              />
+            )
           )}
-        </div>
+        </section>
       </div>
     </div>
   )

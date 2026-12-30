@@ -5,11 +5,14 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 
 import { api, extractError } from '../api/client'
+import { AlertIcon, CheckIcon, ClockIcon } from '../components/Icons'
 import Loading from '../components/Loading'
 import { ErrorState } from '../components/StateViews'
+import StatusBadge from '../components/StatusBadge'
+import { useGsapButton } from '../hooks/useGsapButton'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { fetchCart } from '../store/cartSlice'
-import { formatPrice, readableStatus } from '../utils/format'
+import { formatPrice } from '../utils/format'
 import { payWithRazorpay, paymentError } from '../utils/razorpay'
 
 export default function PaymentResult() {
@@ -20,6 +23,7 @@ export default function PaymentResult() {
   const { user } = useSelector((state) => state.auth)
   const [order, setOrder] = useState(null)
   const [state, setState] = useState({ loading: true, error: null, retrying: false, retryError: null })
+  const retryBtnRef = useGsapButton({ hoverScale: 1.015 })
 
   const loadOrder = useCallback(async () => {
     try {
@@ -79,37 +83,84 @@ export default function PaymentResult() {
   const canRetry = pending && order.payment_method === 'razorpay'
 
   return (
-    <div className="mx-auto max-w-xl space-y-5 rounded-2xl border border-gray-200 bg-white p-6 text-center sm:p-8">
-      <div className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full text-2xl font-bold ${confirmed ? 'bg-green-100 text-green-700' : pending ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700'}`}>
-        {confirmed ? '✓' : pending ? '…' : '!'}
+    <div className="mx-auto max-w-xl border border-ink/15 border-t-2 border-t-ink bg-surface-elevated p-6 text-center sm:p-10">
+      <div
+        role="status"
+        aria-live="polite"
+        className={`mx-auto flex h-14 w-14 items-center justify-center border ${
+          confirmed
+            ? 'border-primary/40 bg-baltic-blue-900/50 text-primary'
+            : pending
+              ? 'border-peach-glow-200/50 bg-peach-glow-900 text-peach-glow-100'
+              : 'border-danger/40 bg-danger/5 text-danger'
+        }`}
+      >
+        {confirmed ? (
+          <CheckIcon className="h-7 w-7" />
+        ) : pending ? (
+          <ClockIcon className="h-7 w-7" />
+        ) : (
+          <AlertIcon className="h-7 w-7" />
+        )}
       </div>
-      <h1 className="text-2xl font-extrabold text-gray-900">
-        {confirmed ? 'Payment successful' : pending ? 'Payment pending' : 'Order could not be completed'}
+
+      <h1 className="font-heading mt-6 text-2xl font-bold text-ink sm:text-3xl">
+        {confirmed ? 'Payment confirmed' : pending ? 'Payment pending' : 'Payment failed'}
       </h1>
-      <p className="text-sm text-gray-600">
+      <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted">
         {confirmed
           ? `Order ${order.order_number} is confirmed. A confirmation email has been sent.`
           : pending
-            ? 'We are still confirming your payment with the gateway. This page will update automatically.'
+            ? 'We are still confirming your payment with the gateway. This page updates automatically.'
             : params.get('reason') || 'You can retry the payment or place a new order.'}
       </p>
-      <dl className="grid grid-cols-2 gap-3 rounded-xl bg-gray-50 p-4 text-left text-sm">
-        <div><dt className="text-xs text-gray-500">Order</dt><dd className="font-bold text-gray-900">{order.order_number}</dd></div>
-        <div><dt className="text-xs text-gray-500">Total</dt><dd className="font-bold text-gray-900">{formatPrice(order.total_amount)}</dd></div>
-        <div><dt className="text-xs text-gray-500">Status</dt><dd className="font-semibold text-gray-900">{readableStatus(order.order_status)}</dd></div>
-        <div><dt className="text-xs text-gray-500">Payment</dt><dd className="font-semibold text-gray-900">{readableStatus(order.payment_status)}</dd></div>
+
+      <dl className="mt-7 grid grid-cols-2 gap-4 border border-ink/12 bg-surface-muted p-5 text-left text-sm">
+        <div>
+          <dt className="font-accent text-[0.65rem] uppercase tracking-[0.14em] text-muted">Order</dt>
+          <dd className="mt-1 font-bold text-ink tabular-nums">{order.order_number}</dd>
+        </div>
+        <div>
+          <dt className="font-accent text-[0.65rem] uppercase tracking-[0.14em] text-muted">Total</dt>
+          <dd className="mt-1 font-bold text-ink tabular-nums">{formatPrice(order.total_amount)}</dd>
+        </div>
+        <div>
+          <dt className="font-accent text-[0.65rem] uppercase tracking-[0.14em] text-muted">Order status</dt>
+          <dd className="mt-1.5"><StatusBadge status={order.order_status} /></dd>
+        </div>
+        <div>
+          <dt className="font-accent text-[0.65rem] uppercase tracking-[0.14em] text-muted">Payment status</dt>
+          <dd className="mt-1.5"><StatusBadge status={order.payment_status} /></dd>
+        </div>
       </dl>
-      {state.retryError && <ErrorState message={state.retryError} />}
-      <div className="flex flex-wrap justify-center gap-3">
+
+      {state.retryError && <div className="mt-5 text-left"><ErrorState message={state.retryError} /></div>}
+
+      <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
         {canRetry && (
-          <button type="button" disabled={state.retrying} onClick={handleRetry} className="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-50">
+          <button
+            ref={retryBtnRef}
+            type="button"
+            disabled={state.retrying}
+            aria-busy={state.retrying}
+            onClick={handleRetry}
+            className="inline-flex min-h-11 items-center justify-center bg-atomic-tangerine-300 px-6 py-2.5 text-sm font-bold text-white transition-colors hover:bg-atomic-tangerine-200 disabled:opacity-55"
+          >
             {state.retrying ? 'Retrying...' : 'Retry payment'}
           </button>
         )}
-        <Link to={`/orders/${order.order_number}`} className="rounded-lg border border-gray-300 px-5 py-2.5 text-sm font-semibold text-gray-800 hover:bg-gray-50">
+        <Link
+          to={`/orders/${order.order_number}`}
+          className="inline-flex min-h-11 items-center justify-center border border-ink/25 bg-surface-elevated px-6 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-ink hover:bg-surface-muted"
+        >
           View order
         </Link>
-        <Link to="/products" className="rounded-lg px-5 py-2.5 text-sm font-semibold text-red-600 hover:underline">Continue shopping</Link>
+        <Link
+          to="/products"
+          className="inline-flex min-h-11 items-center justify-center px-4 py-2.5 text-sm font-semibold text-primary hover:underline"
+        >
+          Continue shopping
+        </Link>
       </div>
     </div>
   )

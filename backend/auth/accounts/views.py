@@ -147,6 +147,7 @@ class ProfileView(generics.RetrieveUpdateAPIView):
 
 class AddressListCreateView(generics.ListCreateAPIView):
     serializer_class = AddressSerializer
+    pagination_class = None
 
     def get_queryset(self):
         return Address.objects.filter(user=self.request.user)

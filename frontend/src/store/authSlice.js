@@ -26,17 +26,26 @@ export const register = createAsyncThunk('auth/register', async (payload, { reje
   }
 })
 
-export const restoreSession = createAsyncThunk('auth/restoreSession', async (_, { rejectWithValue }) => {
-  try {
-    const { data } = await api.post('/auth/token/refresh/', {})
-    setAccessToken(data.access)
-    const profile = await api.get('/auth/profile/')
-    return profile.data
-  } catch (error) {
-    setAccessToken(null)
-    return rejectWithValue(extractError(error))
-  }
-})
+export const restoreSession = createAsyncThunk(
+  'auth/restoreSession',
+  async (_, { rejectWithValue }) => {
+    try {
+      const { data } = await api.post('/auth/token/refresh/', {})
+      setAccessToken(data.access)
+      const profile = await api.get('/auth/profile/')
+      return profile.data
+    } catch (error) {
+      setAccessToken(null)
+      return rejectWithValue(extractError(error))
+    }
+  },
+  {
+    condition: (_, { getState }) => {
+      const auth = getState().auth
+      return !auth.initialized && !auth.restorePending
+    },
+  },
+)
 
 export const fetchProfile = createAsyncThunk('auth/fetchProfile', async (_, { rejectWithValue }) => {
   try {
@@ -67,6 +76,7 @@ export const logout = createAsyncThunk('auth/logout', async () => {
 const initialState = {
   user: null,
   initialized: false,
+  restorePending: false,
   loading: false,
   error: null,
 }
@@ -105,12 +115,19 @@ const authSlice = createSlice({
         state.loading = false
         state.error = action.payload || action.error
       })
-      .addCase(restoreSession.pending, (state) => { state.initialized = false })
+      .addCase(restoreSession.pending, (state) => {
+        state.initialized = false
+        state.restorePending = true
+      })
       .addCase(restoreSession.fulfilled, (state, action) => {
         state.user = action.payload
         state.initialized = true
+        state.restorePending = false
       })
-      .addCase(restoreSession.rejected, (state) => { state.initialized = true })
+      .addCase(restoreSession.rejected, (state) => {
+        state.initialized = true
+        state.restorePending = false
+      })
       .addCase(fetchProfile.fulfilled, (state, action) => { state.user = action.payload })
       .addCase(updateProfile.fulfilled, (state, action) => { state.user = action.payload })
       .addCase(logout.fulfilled, (state) => { state.user = null })

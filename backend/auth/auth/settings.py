@@ -27,7 +27,7 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt.token_blacklist',
     'corsheaders',
     'accounts',
-    'catalog',
+    'catalog.apps.CatalogConfig',
     'cart',
     'orders',
     'payments',
@@ -112,6 +112,15 @@ CORS_ALLOWED_ORIGINS = env.list(
 )
 CORS_ALLOW_CREDENTIALS = True
 CSRF_TRUSTED_ORIGINS = env.list('CSRF_TRUSTED_ORIGINS', default=[])
+
+if DEBUG:
+    local_frontend_origins = ['http://localhost:4173', 'http://127.0.0.1:4173']
+    CORS_ALLOWED_ORIGINS = list(
+        dict.fromkeys(CORS_ALLOWED_ORIGINS + local_frontend_origins)
+    )
+    CSRF_TRUSTED_ORIGINS = list(
+        dict.fromkeys(CSRF_TRUSTED_ORIGINS + local_frontend_origins)
+    )
 
 SECURE_SSL_REDIRECT = env.bool('SECURE_SSL_REDIRECT', default=False)
 SESSION_COOKIE_SECURE = env.bool('COOKIE_SECURE', default=not DEBUG)
@@ -200,6 +209,7 @@ LOGGING = {
     'disable_existing_loggers': False,
     'handlers': {'console': {'class': 'logging.StreamHandler'}},
     'loggers': {
+        'database': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
         'payments': {'handlers': ['console'], 'level': 'WARNING'},
         'orders': {'handlers': ['console'], 'level': 'WARNING'},
     },

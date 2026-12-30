@@ -46,6 +46,7 @@ def get_order_lines(user):
         if variant.product.status != Product.Status.ACTIVE:
             raise ValidationError({'cart': f'{variant.product.name} is no longer available.'})
         unit_price = money(variant.price)
+        image = variant.product.primary_image()
         lines.append({
             'cart_item_id': item.id,
             'variant': variant,
@@ -54,6 +55,7 @@ def get_order_lines(user):
             'sku': variant.sku,
             'size': variant.size,
             'color': variant.color,
+            'image_url': image.image_url if image else '',
             'unit_price': unit_price,
             'quantity': item.quantity,
             'total': money(unit_price * item.quantity),
@@ -88,6 +90,7 @@ def preview_checkout(user, address):
             {
                 'variant_id': l['variant'].pk,
                 'name': l['name'],
+                'image_url': l['image_url'],
                 'size': l['size'],
                 'color': l['color'],
                 'unit_price': l['unit_price'],

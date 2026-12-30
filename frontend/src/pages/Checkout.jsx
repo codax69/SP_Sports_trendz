@@ -5,8 +5,13 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 
 import { api, extractError } from '../api/client'
+import AddressForm from '../components/AddressForm'
+import { MapPinIcon, ShieldIcon, TruckIcon } from '../components/Icons'
 import Loading from '../components/Loading'
+import PageHeader from '../components/PageHeader'
+import ProductImage from '../components/ProductImage'
 import { EmptyState, ErrorState } from '../components/StateViews'
+import { useGsapButton } from '../hooks/useGsapButton'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { fetchCart } from '../store/cartSlice'
 import { formatPrice } from '../utils/format'
@@ -27,8 +32,17 @@ export default function Checkout() {
   const [paymentMethod, setPaymentMethod] = useState('razorpay')
   const [showAddressForm, setShowAddressForm] = useState(false)
   const [addressForm, setAddressForm] = useState(blankAddress)
-  const [state, setState] = useState({ loading: true, error: null, submitting: false, actionError: null })
+  const [addressRequestKey, setAddressRequestKey] = useState(0)
+  const [state, setState] = useState({
+    loading: true,
+    error: null,
+    previewLoading: false,
+    submitting: false,
+    savingAddress: false,
+    actionError: null,
+  })
   const idempotencyKey = useRef(crypto.randomUUID?.() || `idem-${Date.now()}-${Math.random()}`)
+  const payBtnRef = useGsapButton({ hoverScale: 1.015 })
 
   useEffect(() => {
     let active = true
@@ -44,37 +58,42 @@ export default function Checkout() {
         if (active) setState({ loading: false, error: extractError(error) })
       })
     return () => { active = false }
-  }, [])
+  }, [addressRequestKey])
 
   useEffect(() => {
     if (!addressId) {
       setPreview(null)
+      setState((prev) => ({ ...prev, previewLoading: false, actionError: null }))
       return
     }
     let active = true
+    setState((prev) => ({ ...prev, previewLoading: true, actionError: null }))
     api.post('/checkout/preview/', { address_id: addressId })
-      .then((res) => {
-        if (active) setPreview(res.data)
+      .then((response) => {
+        if (!active) return
+        setPreview(response.data)
+        setState((prev) => ({ ...prev, previewLoading: false, actionError: null }))
       })
       .catch((error) => {
-        if (active) setState((prev) => ({ ...prev, actionError: extractError(error) }))
+        if (!active) return
+        setState((prev) => ({ ...prev, previewLoading: false, actionError: extractError(error) }))
       })
     return () => { active = false }
   }, [addressId])
 
   const saveAddress = async (event) => {
     event.preventDefault()
-    setState((prev) => ({ ...prev, submitting: true, actionError: null }))
+    setState((prev) => ({ ...prev, savingAddress: true, actionError: null }))
     try {
       const { data } = await api.post('/addresses/', addressForm)
-      setAddresses((prev) => [data, ...prev])
+      setAddresses((prev) => [data, ...prev.map((a) => (addressForm.is_default ? { ...a, is_default: false } : a))])
       setAddressId(data.id)
       setShowAddressForm(false)
       setAddressForm(blankAddress)
     } catch (error) {
       setState((prev) => ({ ...prev, actionError: extractError(error) }))
     } finally {
-      setState((prev) => ({ ...prev, submitting: false }))
+      setState((prev) => ({ ...prev, savingAddress: false }))
     }
   }
 
@@ -100,7 +119,10 @@ export default function Checkout() {
       } catch (paymentErrorObj) {
         const message = paymentError(paymentErrorObj)
         const pending = /closed before completion|pending/i.test(message)
-        navigate(`/orders/${order.order_number}/result?status=${pending ? 'pending' : 'failed'}&reason=${encodeURIComponent(message)}`, { replace: true })
+        navigate(
+          `/orders/${order.order_number}/result?status=${pending ? 'pending' : 'failed'}&reason=${encodeURIComponent(message)}`,
+          { replace: true },
+        )
       }
     } catch (error) {
       setState((prev) => ({ ...prev, actionError: extractError(error) }))
@@ -109,135 +131,243 @@ export default function Checkout() {
     }
   }
 
-  if (state.loading) return <Loading label="Preparing checkout..." />
-  if (state.error) return <ErrorState message={state.error} onRetry={() => window.location.reload()} />
+  if (state.loading) return <Loading variant="list" label="Preparing checkout..." />
+  if (state.error) {
+    return (
+      <ErrorState
+        message={state.error}
+        onRetry={() => {
+          setState((prev) => ({ ...prev, loading: true, error: null }))
+          setAddressRequestKey((value) => value + 1)
+        }}
+      />
+    )
+  }
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-extrabold text-gray-900">Checkout</h1>
-      {state.actionError && <ErrorState message={state.actionError} />}
+    <div>
+      <PageHeader
+        title="Checkout"
+        subtitle="Confirm your delivery address and payment method."
+        breadcrumbs={[
+          { label: 'Home', to: '/' },
+          { label: 'Cart', to: '/cart' },
+          { label: 'Checkout' },
+        ]}
+      />
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        <div className="space-y-6">
-          <section className="rounded-xl border border-gray-200 bg-white p-5">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-gray-900">Delivery address</h2>
-              <button type="button" onClick={() => setShowAddressForm((v) => !v)} className="text-sm font-semibold text-red-600 hover:underline">
+      {state.actionError && <div className="mb-6"><ErrorState message={state.actionError} /></div>}
+
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="space-y-8">
+          <section aria-labelledby="delivery-heading" className="border border-ink/15 bg-surface-elevated p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/12 pb-4">
+              <div className="flex items-center gap-2.5">
+                <MapPinIcon className="h-5 w-5 text-ink" />
+                <h2 id="delivery-heading" className="font-heading text-lg font-bold text-ink">Delivery address</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddressForm((value) => !value)}
+                className="text-sm font-semibold text-primary hover:underline"
+              >
                 {showAddressForm ? 'Cancel' : 'Add new address'}
               </button>
             </div>
+
             {addresses.length > 0 && (
-              <div className="mt-4 space-y-2">
-                {addresses.map((address) => (
-                  <label key={address.id} className={`block cursor-pointer rounded-lg border p-3 text-sm ${addressId === address.id ? 'border-red-600 bg-red-50/40' : 'border-gray-200'}`}>
-                    <div className="flex items-center gap-2">
-                      <input type="radio" name="address" checked={addressId === address.id} onChange={() => setAddressId(address.id)} />
-                      <span className="font-bold text-gray-900">{address.name}</span>
-                      {address.is_default && <span className="rounded bg-gray-200 px-1.5 py-0.5 text-xs">Default</span>}
-                    </div>
-                    <p className="mt-1 pl-6 text-gray-600">{address.address}, {address.city}, {address.state} {address.pincode}, {address.country}</p>
-                    <p className="pl-6 text-gray-600">{address.phone}</p>
-                  </label>
-                ))}
+              <div className="mt-5 space-y-3">
+                {addresses.map((address) => {
+                  const selected = addressId === address.id
+                  return (
+                    <label
+                      key={address.id}
+                      className={`block cursor-pointer border p-4 text-sm transition-colors ${
+                        selected ? 'border-ink bg-ink/[0.03]' : 'border-ink/15 hover:border-ink/40'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <input
+                          type="radio"
+                          name="address"
+                          checked={selected}
+                          onChange={() => setAddressId(address.id)}
+                          className="h-4 w-4"
+                        />
+                        <span className="font-bold text-ink">{address.name}</span>
+                        {address.is_default && (
+                          <span className="border border-ink/25 bg-surface-muted px-2 py-0.5 font-accent text-[0.62rem] uppercase tracking-[0.12em] text-ink">
+                            Default
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1.5 pl-6.5 text-muted">
+                        {address.address}, {address.city}, {address.state} {address.pincode}, {address.country}
+                      </p>
+                      <p className="mt-0.5 pl-6.5 text-muted">{address.phone}</p>
+                    </label>
+                  )
+                })}
               </div>
             )}
+
             {showAddressForm && (
-              <form onSubmit={saveAddress} className="mt-4 grid gap-3 rounded-lg border border-gray-200 p-4 sm:grid-cols-2">
-                <label className="text-xs font-semibold text-gray-700">Name
-                  <input required value={addressForm.name} onChange={(e) => setAddressForm({ ...addressForm, name: e.target.value })} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal" />
-                </label>
-                <label className="text-xs font-semibold text-gray-700">Phone
-                  <input required value={addressForm.phone} onChange={(e) => setAddressForm({ ...addressForm, phone: e.target.value })} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal" />
-                </label>
-                <label className="text-xs font-semibold text-gray-700 sm:col-span-2">Address
-                  <textarea required rows="2" value={addressForm.address} onChange={(e) => setAddressForm({ ...addressForm, address: e.target.value })} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal" />
-                </label>
-                <label className="text-xs font-semibold text-gray-700">City
-                  <input required value={addressForm.city} onChange={(e) => setAddressForm({ ...addressForm, city: e.target.value })} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal" />
-                </label>
-                <label className="text-xs font-semibold text-gray-700">State
-                  <input required value={addressForm.state} onChange={(e) => setAddressForm({ ...addressForm, state: e.target.value })} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal" />
-                </label>
-                <label className="text-xs font-semibold text-gray-700">Pincode
-                  <input required value={addressForm.pincode} onChange={(e) => setAddressForm({ ...addressForm, pincode: e.target.value })} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal" />
-                </label>
-                <label className="text-xs font-semibold text-gray-700">Country
-                  <input required value={addressForm.country} onChange={(e) => setAddressForm({ ...addressForm, country: e.target.value })} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal" />
-                </label>
-                <label className="flex items-center gap-2 text-sm text-gray-700 sm:col-span-2">
-                  <input type="checkbox" checked={addressForm.is_default} onChange={(e) => setAddressForm({ ...addressForm, is_default: e.target.checked })} />
-                  Set as default
-                </label>
-                <button type="submit" disabled={state.submitting} className="rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700 disabled:opacity-50 sm:col-span-2">
-                  Save address
-                </button>
-              </form>
+              <div className="mt-5">
+                <AddressForm
+                  title="New delivery address"
+                  idPrefix="checkout-address"
+                  value={addressForm}
+                  onChange={setAddressForm}
+                  onSubmit={saveAddress}
+                  onCancel={addresses.length > 0 ? () => setShowAddressForm(false) : undefined}
+                  submitting={state.savingAddress || state.submitting}
+                  submitLabel="Save address"
+                />
+              </div>
+            )}
+
+            {addresses.length === 0 && !showAddressForm && (
+              <div className="mt-5">
+                <EmptyState
+                  title="Add a delivery address"
+                  description="You need a delivery address before placing an order."
+                />
+              </div>
             )}
           </section>
 
-          <section className="rounded-xl border border-gray-200 bg-white p-5">
-            <h2 className="text-base font-bold text-gray-900">Payment method</h2>
-            <div className="mt-4 space-y-2">
-              <label className={`block cursor-pointer rounded-lg border p-3 text-sm ${paymentMethod === 'razorpay' ? 'border-red-600 bg-red-50/40' : 'border-gray-200'}`}>
-                <div className="flex items-center gap-2 font-bold text-gray-900">
-                  <input type="radio" name="payment" checked={paymentMethod === 'razorpay'} onChange={() => setPaymentMethod('razorpay')} />
-                  Pay online (Razorpay)
+          <section aria-labelledby="payment-heading" className="border border-ink/15 bg-surface-elevated p-5 sm:p-6">
+            <div className="flex items-center gap-2.5 border-b border-ink/12 pb-4">
+              <ShieldIcon className="h-5 w-5 text-ink" />
+              <h2 id="payment-heading" className="font-heading text-lg font-bold text-ink">Payment method</h2>
+            </div>
+
+            <div className="mt-5 space-y-3">
+              <label
+                className={`block cursor-pointer border p-4 text-sm transition-colors ${
+                  paymentMethod === 'razorpay' ? 'border-ink bg-ink/[0.03]' : 'border-ink/15 hover:border-ink/40'
+                }`}
+              >
+                <div className="flex items-center gap-2.5 font-bold text-ink">
+                  <input
+                    type="radio"
+                    name="payment"
+                    checked={paymentMethod === 'razorpay'}
+                    onChange={() => setPaymentMethod('razorpay')}
+                    className="h-4 w-4"
+                  />
+                  <span>Pay online (Razorpay)</span>
                 </div>
-                <p className="pl-6 text-xs text-gray-600">UPI, cards and net banking. Stock is reserved for 15 minutes.</p>
+                <p className="mt-1 pl-6.5 text-xs leading-relaxed text-muted">
+                  UPI, cards, and net banking. Stock is reserved for 15 minutes during payment.
+                </p>
               </label>
-              <label className={`block cursor-pointer rounded-lg border p-3 text-sm ${paymentMethod === 'cod' ? 'border-red-600 bg-red-50/40' : 'border-gray-200'}`}>
-                <div className="flex items-center gap-2 font-bold text-gray-900">
-                  <input type="radio" name="payment" checked={paymentMethod === 'cod'} onChange={() => setPaymentMethod('cod')} />
-                  Cash on Delivery
+
+              <label
+                className={`block cursor-pointer border p-4 text-sm transition-colors ${
+                  paymentMethod === 'cod' ? 'border-ink bg-ink/[0.03]' : 'border-ink/15 hover:border-ink/40'
+                }`}
+              >
+                <div className="flex items-center gap-2.5 font-bold text-ink">
+                  <input
+                    type="radio"
+                    name="payment"
+                    checked={paymentMethod === 'cod'}
+                    onChange={() => setPaymentMethod('cod')}
+                    className="h-4 w-4"
+                  />
+                  <span className="inline-flex items-center gap-2">
+                    <TruckIcon className="h-4 w-4 text-muted" />
+                    Cash on Delivery
+                  </span>
                 </div>
-                <p className="pl-6 text-xs text-gray-600">Pay when your order arrives.</p>
+                <p className="mt-1 pl-6.5 text-xs leading-relaxed text-muted">
+                  Pay when your order arrives at the delivery address.
+                </p>
               </label>
             </div>
           </section>
         </div>
 
-        <aside className="h-fit rounded-xl border border-gray-200 bg-white p-5">
-          <h2 className="text-base font-bold text-gray-900">Order summary</h2>
-          {!preview ? (
-            <p className="mt-3 text-sm text-gray-600">Select a delivery address to see the final total.</p>
+        <aside className="border border-ink/15 border-t-2 border-t-ink bg-surface-elevated p-6 lg:sticky lg:top-24">
+          <h2 className="font-heading text-lg font-bold text-ink">Order summary</h2>
+
+          {state.previewLoading ? (
+            <Loading label="Updating order total..." />
+          ) : !preview ? (
+            <p className="mt-4 text-sm leading-relaxed text-muted">
+              Select a delivery address to view the final order total.
+            </p>
           ) : (
             <>
-              <div className="mt-4 space-y-2 text-sm text-gray-700">
+              <div className="mt-4 divide-y divide-ink/10 border-y border-ink/12">
                 {preview.items.map((item) => (
-                  <div key={`${item.variant_id}`} className="flex justify-between gap-2">
-                    <span>{item.name} ({item.size}/{item.color}) × {item.quantity}</span>
-                    <span className="shrink-0 font-medium">{formatPrice(item.total)}</span>
+                  <div key={`${item.variant_id}`} className="flex items-center gap-3 py-3">
+                    <ProductImage
+                      src={item.image_url}
+                      alt={item.name}
+                      className="h-16 w-14 shrink-0 bg-surface-muted object-cover"
+                    />
+                    <span className="min-w-0 flex-1 text-sm font-medium text-ink">
+                      {item.name}
+                      <span className="mt-0.5 block text-xs font-normal text-muted">
+                        {item.size} / {item.color} · Qty {item.quantity}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-sm font-semibold text-ink tabular-nums">
+                      {formatPrice(item.total)}
+                    </span>
                   </div>
                 ))}
               </div>
-              <div className="mt-4 space-y-1 border-t border-gray-200 pt-3 text-sm text-gray-700">
-                <div className="flex justify-between"><span>Subtotal</span><span>{formatPrice(preview.subtotal)}</span></div>
-                <div className="flex justify-between"><span>Shipping</span><span>{formatPrice(preview.shipping_charge)}</span></div>
-                <div className="flex justify-between"><span>Tax</span><span>{formatPrice(preview.tax_amount)}</span></div>
+
+              <div className="mt-4 space-y-2 text-sm text-ink tabular-nums">
+                <div className="flex justify-between">
+                  <span className="text-muted">Subtotal</span>
+                  <span>{formatPrice(preview.subtotal)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted">Shipping</span>
+                  <span>{formatPrice(preview.shipping_charge)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted">Tax</span>
+                  <span>{formatPrice(preview.tax_amount)}</span>
+                </div>
               </div>
-              <div className="mt-3 flex justify-between border-t border-gray-200 pt-3 text-base font-extrabold text-gray-900">
+
+              <div className="mt-4 flex items-baseline justify-between border-t border-ink/15 pt-4 text-base font-bold text-ink tabular-nums">
                 <span>Total payable</span>
-                <span>{formatPrice(preview.total_amount)}</span>
+                <span className="text-lg">{formatPrice(preview.total_amount)}</span>
               </div>
             </>
           )}
+
           <button
+            ref={payBtnRef}
             type="button"
-            disabled={state.submitting || !preview}
+            disabled={state.submitting || state.previewLoading || !preview}
             onClick={handlePay}
-            className="mt-5 w-full rounded-lg bg-red-600 px-4 py-3 text-sm font-bold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+            aria-busy={state.submitting}
+            className="mt-6 min-h-12 w-full bg-atomic-tangerine-300 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-atomic-tangerine-200 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-55 motion-reduce:transition-none"
           >
-            {state.submitting ? 'Processing...' : paymentMethod === 'cod' ? 'Place COD order' : `Pay ${preview ? formatPrice(preview.total_amount) : ''}`}
+            {state.submitting
+              ? 'Processing...'
+              : paymentMethod === 'cod'
+                ? 'Place COD order'
+                : `Pay ${preview ? formatPrice(preview.total_amount) : ''}`}
           </button>
-          <p className="mt-2 text-center text-xs text-gray-500">Totals are calculated by the server. Payment is confirmed before showing success.</p>
-          <div className="mt-3 text-center">
-            <Link to="/cart" className="text-xs font-semibold text-gray-700 hover:underline">Back to cart</Link>
+
+          <p className="mt-3 text-center text-xs leading-relaxed text-muted">
+            Totals are calculated by the server. Payment is verified before confirmation.
+          </p>
+          <div className="mt-4 border-t border-ink/10 pt-3 text-center">
+            <Link to="/cart" className="text-xs font-semibold text-primary hover:underline">
+              Back to cart
+            </Link>
           </div>
         </aside>
       </div>
-      {addresses.length === 0 && !showAddressForm && (
-        <EmptyState title="Add a delivery address" description="You need an address before placing an order." />
-      )}
     </div>
   )
 }

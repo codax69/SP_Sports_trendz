@@ -3,8 +3,12 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
 import { api, extractError } from '../api/client'
+import AuthLayout, { AUTH_INPUT_CLASS } from '../components/AuthLayout'
+import { CheckIcon } from '../components/Icons'
 import { ErrorState } from '../components/StateViews'
+import { useGsapButton } from '../hooks/useGsapButton'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { getSafeNextPath } from '../utils/format'
 
 export default function ForgotPassword() {
   usePageTitle('Forgot password')
@@ -13,6 +17,9 @@ export default function ForgotPassword() {
   const [submitting, setSubmitting] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState(null)
+  const submitRef = useGsapButton({ hoverScale: 1.015 })
+
+  const next = getSafeNextPath(params.get('next'))
 
   const handleSubmit = async (event) => {
     event.preventDefault()
@@ -30,21 +37,49 @@ export default function ForgotPassword() {
   }
 
   return (
-    <div className="mx-auto max-w-md rounded-2xl border border-gray-200 bg-white p-6 sm:p-8">
-      <h1 className="text-2xl font-extrabold text-gray-900">Forgot password</h1>
-      <p className="mt-1 text-sm text-gray-600">We will email you a link to set a new password.</p>
-      {error && <div className="mt-4"><ErrorState message={error} /></div>}
-      {message && <p className="mt-4 rounded-lg bg-green-50 p-3 text-sm text-green-800" role="status">{message}</p>}
-      <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-        <label className="block text-sm font-semibold text-gray-700">
-          Email
-          <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 font-normal" />
-        </label>
-        <button type="submit" disabled={submitting} className="w-full rounded-lg bg-red-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-50">
+    <AuthLayout
+      title="Forgot password"
+      subtitle="We will email you a link to set a new password."
+      error={error ? <ErrorState message={error} /> : null}
+      status={message ? (
+        <div role="status" className="flex items-start gap-2.5 border border-success/35 bg-baltic-blue-900/40 p-3.5 text-sm text-steel-azure-300">
+          <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+          <span>{message}</span>
+        </div>
+      ) : null}
+      footer={(
+        <Link to={`/login?next=${encodeURIComponent(next)}`} className="text-sm font-semibold text-primary hover:underline">
+          Back to sign in
+        </Link>
+      )}
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label htmlFor="forgot-email" className="block text-sm font-semibold text-ink">
+            Email
+          </label>
+          <input
+            id="forgot-email"
+            name="email"
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            className={AUTH_INPUT_CLASS}
+          />
+        </div>
+
+        <button
+          ref={submitRef}
+          type="submit"
+          disabled={submitting}
+          aria-busy={submitting}
+          className="mt-2 min-h-11 w-full bg-atomic-tangerine-300 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-atomic-tangerine-200 focus-visible:outline-primary disabled:opacity-60 motion-reduce:transition-none"
+        >
           {submitting ? 'Sending...' : 'Send reset link'}
         </button>
       </form>
-      <Link to={`/login?next=${encodeURIComponent(params.get('next') || '/')}`} className="mt-4 inline-block text-sm text-red-600 hover:underline">Back to sign in</Link>
-    </div>
+    </AuthLayout>
   )
 }
