@@ -22,6 +22,39 @@ export const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 })
 
+const GET_CACHE_MAX = 64
+const getCache = new Map()
+
+function buildCacheKey(url, params = {}) {
+  const sortedParams = Object.keys(params)
+    .sort()
+    .map((k) => `${k}=${String(params[k])}`)
+    .join('&')
+  return sortedParams ? `${url}?${sortedParams}` : url
+}
+
+export async function cachedGet(url, config = {}, ttlMs = 60_000) {
+  const key = buildCacheKey(url, config.params)
+  const now = Date.now()
+  const cached = getCache.get(key)
+  if (cached && cached.expiresAt > now) {
+    // Refresh LRU order
+    getCache.delete(key)
+    getCache.set(key, cached)
+    return cached.response
+  }
+  if (cached) {
+    getCache.delete(key)
+  }
+  const response = await api.get(url, config)
+  if (getCache.size >= GET_CACHE_MAX) {
+    const oldestKey = getCache.keys().next().value
+    getCache.delete(oldestKey)
+  }
+  getCache.set(key, { response, expiresAt: now + ttlMs })
+  return response
+}
+
 api.interceptors.request.use((config) => {
   if (accessToken) {
     config.headers.Authorization = `Bearer ${accessToken}`

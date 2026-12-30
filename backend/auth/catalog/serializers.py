@@ -11,7 +11,10 @@ class CategorySerializer(serializers.ModelSerializer):
         fields = ['id', 'name', 'slug', 'parent', 'image', 'children']
 
     def get_children(self, obj):
-        return CategorySerializer(obj.children.filter(is_active=True), many=True).data
+        children = getattr(obj, '_active_children', None)
+        if children is None:
+            children = [child for child in obj.children.all() if child.is_active]
+        return CategorySerializer(children, many=True).data
 
 
 class ProductImageSerializer(serializers.ModelSerializer):

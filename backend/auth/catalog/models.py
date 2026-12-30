@@ -67,8 +67,12 @@ class Product(models.Model):
         return self.effective_price
 
     def primary_image(self):
-        image = self.images.filter(is_primary=True).first()
-        return image or self.images.order_by('display_order').first()
+        # Iterate prefetched/ordered images in Python to avoid N+1 queries on list views.
+        images = list(self.images.all())
+        for image in images:
+            if image.is_primary:
+                return image
+        return images[0] if images else None
 
 
 class ProductVariant(models.Model):

@@ -17,7 +17,13 @@ def get_or_create_cart(user):
 
 class CartView(APIView):
     def get(self, request):
-        cart = get_or_create_cart(request.user)
+        cart = (
+            Cart.objects.filter(user=request.user)
+            .prefetch_related('items__variant__product__images')
+            .first()
+        )
+        if cart is None:
+            cart = get_or_create_cart(request.user)
         return Response(CartSerializer(cart).data)
 
 

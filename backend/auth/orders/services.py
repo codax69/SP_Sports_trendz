@@ -6,6 +6,7 @@ from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from cart.models import Cart, CartItem
+from catalog.cache import invalidate_catalog_caches
 from catalog.models import Product, ProductVariant
 
 from .models import Order, OrderItem
@@ -27,12 +28,20 @@ def calculate_totals(subtotal):
 
 
 def get_order_lines(user):
-    cart = Cart.objects.filter(user=user).prefetch_related('items__variant__product').first()
-    if cart is None or not cart.items.exists():
+    cart = Cart.objects.filter(user=user).first()
+    if cart is None:
+        raise ValidationError({'cart': 'Your cart is empty.'})
+
+    cart_items = list(
+        cart.items.select_related('variant', 'variant__product').prefetch_related(
+            'variant__product__images'
+        )
+    )
+    if not cart_items:
         raise ValidationError({'cart': 'Your cart is empty.'})
 
     lines = []
-    for item in cart.items.select_related('variant', 'variant__product'):
+    for item in cart_items:
         variant = item.variant
         if variant.product.status != Product.Status.ACTIVE:
             raise ValidationError({'cart': f'{variant.product.name} is no longer available.'})
@@ -154,26 +163,35 @@ def create_order(user, address, payment_method, idempotency_key=None):
             confirmed_at=timezone.now() if is_cod else None,
         )
 
+        order_items = []
         for line in lines:
             variant = locked_variants[line['variant'].pk]
             variant.stock_quantity -= line['quantity']
             variant.save(update_fields=['stock_quantity'])
-            OrderItem.objects.create(
-                order=order,
-                product=line['product'],
-                variant=variant,
-                name=line['name'],
-                sku=line['sku'],
-                size=line['size'],
-                color=line['color'],
-                unit_price=line['unit_price'],
-                quantity=line['quantity'],
-                total=line['total'],
-                image_url=line['image_url'],
+            image = line['product'].primary_image()
+            order_items.append(
+                OrderItem(
+                    order=order,
+                    product=line['product'],
+                    variant=variant,
+                    name=line['name'],
+                    sku=line['sku'],
+                    size=line['size'],
+                    color=line['color'],
+                    unit_price=line['unit_price'],
+                    quantity=line['quantity'],
+                    total=line['total'],
+                    image_url=image.image_url if image else '',
+                )
             )
+        OrderItem.objects.bulk_create(order_items)
 
         if is_cod:
-            confirm_order(order)
+            from notifications.emails import send_order_confirmation_email
+
+            CartItem.objects.filter(cart__user=order.user).delete()
+            transaction.on_commit(lambda: send_order_confirmation_email(order))
+        transaction.on_commit(invalidate_catalog_caches)
     return order, False
 
 
@@ -222,6 +240,7 @@ def cancel_order(order, reason=''):
                     variant.stock_quantity += item.quantity
                     variant.save(update_fields=['stock_quantity'])
             locked.stock_restored = True
+            transaction.on_commit(invalidate_catalog_caches)
         locked.save(update_fields=['order_status', 'payment_status', 'stock_restored', 'updated_at'])
         if locked.order_status == Order.OrderStatus.CANCELLED and reason:
             transaction.on_commit(lambda: send_order_status_email(locked))
