@@ -1,6 +1,7 @@
 from decimal import Decimal
 import time
 
+from django.core.management import call_command
 from django.test import TestCase
 from rest_framework.test import APIClient
 
@@ -143,3 +144,17 @@ class LRUCacheTests(TestCase):
         cache.set('short', 'val', ttl=0.01)
         time.sleep(0.03)
         self.assertIsNone(cache.get('short'))
+
+
+class SeedDemoCommandTests(TestCase):
+    def test_seed_demo_populates_50_products_idempotently(self):
+        call_command('seed_demo')
+        self.assertEqual(Category.objects.filter(is_active=True).count(), 5)
+        self.assertEqual(Product.objects.filter(status=Product.Status.ACTIVE).count(), 50)
+        for product in Product.objects.prefetch_related('images', 'variants'):
+            self.assertTrue(product.images.filter(is_primary=True).exists())
+            self.assertGreaterEqual(product.variants.count(), 2)
+
+        call_command('seed_demo')
+        self.assertEqual(Category.objects.filter(is_active=True).count(), 5)
+        self.assertEqual(Product.objects.filter(status=Product.Status.ACTIVE).count(), 50)

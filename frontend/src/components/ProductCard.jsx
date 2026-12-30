@@ -9,19 +9,16 @@ import { formatPrice } from '../utils/format'
 export default function ProductCard({ product }) {
   const cardRef = useRef(null)
   const linkRef = useRef(null)
-  const frameRef = useRef(null)
 
   useGSAP(
     (_context, contextSafe) => {
       const link = linkRef.current
-      const frame = frameRef.current
-      if (!link || !frame) return
+      if (!link) return
 
-      const getImg = () => frame.querySelector('img')
+      const getImg = () => link.querySelector('img')
 
       const onEnter = contextSafe(() => {
         if (prefersReducedMotion()) return
-        gsap.to(frame, { y: -3, duration: 0.25, ease: 'power2.out', overwrite: 'auto' })
         const img = getImg()
         if (img) gsap.to(img, { scale: 1.05, duration: 0.35, ease: 'power2.out', overwrite: 'auto' })
       })
@@ -29,25 +26,24 @@ export default function ProductCard({ product }) {
       const onLeave = contextSafe(() => {
         const img = getImg()
         if (prefersReducedMotion()) {
-          gsap.set(frame, { clearProps: 'transform' })
           if (img) gsap.set(img, { clearProps: 'transform' })
           return
         }
-        gsap.to(frame, { y: 0, scale: 1, duration: 0.28, ease: 'power3.out', overwrite: 'auto' })
         if (img) gsap.to(img, { scale: 1, duration: 0.35, ease: 'power3.out', overwrite: 'auto' })
       })
 
       const onDown = contextSafe(() => {
         if (prefersReducedMotion()) return
-        gsap.to(frame, { scale: 0.985, y: 0, duration: 0.1, ease: 'power2.out', overwrite: 'auto' })
+        const img = getImg()
+        if (img) gsap.to(img, { scale: 1.02, duration: 0.1, ease: 'power2.out', overwrite: 'auto' })
       })
 
       const onUp = contextSafe((event) => {
         if (prefersReducedMotion()) return
         const isHovering = event.pointerType === 'mouse'
-        gsap.to(frame, {
-          scale: 1,
-          y: isHovering ? -3 : 0,
+        const img = getImg()
+        if (img) gsap.to(img, {
+          scale: isHovering ? 1.05 : 1,
           duration: 0.18,
           ease: 'power2.out',
           overwrite: 'auto',
@@ -78,7 +74,7 @@ export default function ProductCard({ product }) {
   return (
     <article ref={cardRef} className="group min-w-0">
       <Link ref={linkRef} to={`/products/${product.slug}`} data-gsap-motion="" className="block focus-visible:outline-primary">
-        <div ref={frameRef} className="relative aspect-[4/5] overflow-hidden bg-surface-muted">
+        <div className="relative aspect-[4/5] overflow-hidden bg-surface-muted">
           <ProductImage
             src={product.image}
             alt={product.name}

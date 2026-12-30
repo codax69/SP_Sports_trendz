@@ -236,7 +236,7 @@ export default function Home() {
           viewBox="0 0 1440 900"
           preserveAspectRatio="xMidYMid slice"
           fill="none"
-          className="pointer-events-none absolute inset-0 z-[2] h-full w-full opacity-30"
+          className="pointer-events-none absolute inset-0 z-[2] h-full w-full"
         >
           {/* Back architectural diagonal grid & translucent azure speed bands */}
           <g data-hero-art="back">
@@ -355,7 +355,7 @@ export default function Home() {
                           />
                         </div>
                       ) : (
-                        <div className="aspect-[4/3] border border-line bg-surface" aria-hidden="true" />
+                        <div className="a border border-line bg-surface" aria-hidden="true" />
                       )}
                       <span className="mt-2 block font-heading text-base font-semibold text-ink transition-colors group-hover:text-primary">{category.name}</span>
                     </Link>
