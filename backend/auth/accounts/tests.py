@@ -158,7 +158,7 @@ class AuthFlowTests(TestCase):
         }, format='json')
         self.assertEqual(second.status_code, 201)
         self.assertTrue(second.data['is_default'])
-        self.assertEqual(self.client.get(reverse('address-list')).data['results'][0]['id'], second.data['id'])
+        self.assertEqual(self.client.get(reverse('address-list')).data[0]['id'], second.data['id'])
         from accounts.models import Address
         self.assertFalse(Address.objects.get(pk=first.data['id']).is_default)
 

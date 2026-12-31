@@ -217,6 +217,9 @@ export default function Layout() {
                 <>
                   <NavLink to="/orders" className={linkClass}>Orders</NavLink>
                   <NavLink to="/profile" className={linkClass}>Account</NavLink>
+                  {user.is_staff && user.is_superuser && (
+                    <NavLink to="/admin" className={linkClass}>Admin</NavLink>
+                  )}
                 </>
               )}
             </nav>

@@ -20,4 +20,5 @@ urlpatterns = [
     path('', include('cart.urls')),
     path('', include('orders.urls')),
     path('', include('payments.urls')),
+    path('admin/', include('staff.urls')),
 ]
