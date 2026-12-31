@@ -24,8 +24,20 @@ IMG_GEAR_BOTTLE = '/images/products/gear-bottle-gloves.jpg'
 IMG_GEAR_CAP = '/images/products/gear-cap-socks.jpg'
 
 
-def _apparel_variants(sku_prefix, primary_color, alt_color, out_of_stock_xl=False):
-    sizes = [('S', 10), ('M', 16), ('L', 12), ('XL', 0 if out_of_stock_xl else 6)]
+def _apparel_variants(
+    sku_prefix,
+    primary_color,
+    alt_color,
+    out_of_stock_xl=False,
+    extra_colors=(),
+):
+    sizes = [
+        ('S', 10),
+        ('M', 16),
+        ('L', 12),
+        ('XL', 0 if out_of_stock_xl else 6),
+        ('XXL', 4),
+    ]
     variants = [
         (size, primary_color, f'{sku_prefix}-{size}-{primary_color[:3].upper()}', stock)
         for size, stock in sizes
@@ -34,6 +46,10 @@ def _apparel_variants(sku_prefix, primary_color, alt_color, out_of_stock_xl=Fals
         ('M', alt_color, f'{sku_prefix}-M-{alt_color[:3].upper()}', 9),
         ('L', alt_color, f'{sku_prefix}-L-{alt_color[:3].upper()}', 7),
     ])
+    variants.extend(
+        ('M', color, f'{sku_prefix}-M-{color[:3].upper()}', 8)
+        for color in extra_colors
+    )
     return variants
 
 
@@ -53,7 +69,13 @@ CATALOG = [
                 'description': 'Breathable dry-fit jersey tee with underarm mesh gussets for high-output sessions.',
                 'base_price': Decimal('899.00'), 'discount_price': Decimal('699.00'),
                 'is_featured': True, 'images': [IMG_TEE_NAVY, IMG_TEE_COMP],
-                'variants': _apparel_variants('PTE', 'Navy', 'Azure', out_of_stock_xl=True),
+                'variants': _apparel_variants(
+                    'PTE',
+                    'Navy',
+                    'Azure',
+                    out_of_stock_xl=True,
+                    extra_colors=('Blue', 'White', 'Red'),
+                ),
             },
             {
                 'name': 'Training Tee', 'slug': 'training-tee',
