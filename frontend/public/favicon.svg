@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="SP Sports Trendz">
   <rect width="64" height="64" fill="#00101c" />
   <g transform="translate(11 12) skewX(-12)">
-    <path d="M 4 0 H 20 V 6 H 6 V 13 H 20 V 28 L 16 32 H 0 V 26 H 14 V 19 H 0 V 4 Z" fill="#ffffff" />
-    <path fill-rule="evenodd" clip-rule="evenodd" d="M 24 0 H 40 L 44 4 V 15 L 40 19 H 30 V 32 H 24 Z M 30 6 V 13 H 38 V 6 Z" fill="#ffffff" />
+    <path d="M 4 0 H 20 V 6 H 6 V 13 H 20 V 28 L 16 32 H 0 V 26 H 14 V 19 H 0 V 4 Z" fill="#f9f9ed" />
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M 24 0 H 40 L 44 4 V 15 L 40 19 H 30 V 32 H 24 Z M 30 6 V 13 H 38 V 6 Z" fill="#f9f9ed" />
     <path d="M 0 35.5 H 44 L 41 39 H 0 Z" fill="#ff6b35" />
   </g>
 </svg>

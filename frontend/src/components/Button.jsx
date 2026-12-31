@@ -5,18 +5,18 @@ const BASE_CLASS =
 
 const VARIANT_CLASSES = {
   primary:
-    'inline-flex items-center justify-center gap-2 bg-atomic-tangerine-300 text-white transition-colors hover:bg-atomic-tangerine-200 focus-visible:outline-primary disabled:opacity-60',
+    'inline-flex items-center justify-center gap-2 border-2 border-ink bg-pink text-ink transition-colors hover:bg-butter focus-visible:outline-cobalt disabled:opacity-60',
   secondary:
-    'inline-flex items-center justify-center gap-2 border border-ink/25 bg-surface-elevated text-ink transition-colors hover:border-ink hover:bg-surface-muted focus-visible:outline-primary disabled:opacity-60',
+    'inline-flex items-center justify-center gap-2 border-2 border-ink bg-surface-elevated text-ink transition-colors hover:bg-ink hover:text-chalk focus-visible:outline-pink disabled:opacity-60',
   danger:
-    'inline-flex items-center justify-center gap-2 bg-danger text-white transition-colors hover:bg-danger-hover focus-visible:outline-danger disabled:opacity-60',
+    'inline-flex items-center justify-center gap-2 border-2 border-ink bg-danger text-white transition-colors hover:bg-danger-hover focus-visible:outline-danger disabled:opacity-60',
   dangerOutline:
-    'inline-flex items-center justify-center gap-2 border border-danger/40 text-danger transition-colors hover:bg-danger/5 focus-visible:outline-danger disabled:opacity-50',
+    'inline-flex items-center justify-center gap-2 border-2 border-danger text-danger transition-colors hover:bg-danger/10 focus-visible:outline-danger disabled:opacity-50',
   dangerText:
     'text-danger transition-colors hover:underline focus-visible:outline-danger disabled:opacity-50',
   ghost:
-    'text-ink transition-colors hover:bg-surface-muted focus-visible:outline-primary disabled:opacity-50',
-  text: 'text-primary transition-colors hover:underline focus-visible:outline-primary disabled:opacity-50',
+    'text-ink transition-colors hover:bg-surface-muted focus-visible:outline-pink disabled:opacity-50',
+  text: 'text-cobalt transition-colors hover:underline focus-visible:outline-pink disabled:opacity-50',
   custom: '',
 }
 

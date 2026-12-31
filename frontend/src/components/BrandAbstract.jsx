@@ -29,6 +29,23 @@ export default function BrandAbstract() {
 
       const mm = gsap.matchMedia()
       mm.add('(prefers-reduced-motion: no-preference)', () => {
+        const revealItems = section.querySelectorAll('[data-abstract-reveal]')
+        if (revealItems.length) {
+          gsap.from(revealItems, {
+            autoAlpha: 0,
+            y: 24,
+            duration: 0.55,
+            stagger: 0.1,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity,visibility',
+            scrollTrigger: {
+              trigger: section,
+              start: 'top 84%',
+              once: true,
+            },
+          })
+        }
+
         const backLayer = art.querySelector('[data-layer="back"]')
         const midLayer = art.querySelector('[data-layer="mid"]')
         const frontLayer = art.querySelector('[data-layer="front"]')
@@ -64,14 +81,15 @@ export default function BrandAbstract() {
       className="scroll-mt-20 border-y-2 border-ink bg-primary text-white"
     >
       <div className="mx-auto grid w-full max-w-7xl items-stretch lg:grid-cols-[1.02fr_0.98fr]">
-        <div className="flex flex-col justify-center px-4 py-14 sm:px-6 sm:py-20 lg:px-10 lg:py-24">
+        <div className="flex flex-col justify-center px-4 py-14 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
           <h2
             id="about-heading"
+            data-abstract-reveal=""
             className="font-heading text-3xl font-bold uppercase leading-[1.02] text-white sm:text-5xl"
           >
             Made for movement.
           </h2>
-          <p className="mt-5 max-w-prose text-base leading-relaxed text-white/85 sm:text-lg">
+          <p data-abstract-reveal="" className="mt-5 max-w-prose text-base leading-relaxed text-white/85 sm:text-lg">
             SP Sports Trendz builds practical activewear and sportswear for daily training.
             Breathable weaves, durable stitching, and sharp athletic cuts carry cleanly from
             gym sessions to the street.
@@ -79,7 +97,7 @@ export default function BrandAbstract() {
 
           <dl className="mt-8 grid gap-6 border-t border-white/25 pt-6 sm:grid-cols-2">
             {PILLARS.map((item) => (
-              <div key={item.title}>
+              <div key={item.title} data-abstract-reveal="">
                 <dt className="font-accent text-xs uppercase tracking-[0.16em] text-beige">
                   {item.title}
                 </dt>
@@ -90,18 +108,18 @@ export default function BrandAbstract() {
             ))}
           </dl>
 
-          <div className="mt-9">
+          <div data-abstract-reveal="" className="mt-9">
             <Link
               ref={exploreRef}
               to="/products"
-              className="inline-flex min-h-12 items-center justify-center bg-atomic-tangerine-300 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-atomic-tangerine-400 focus-visible:outline-white motion-reduce:transition-none"
+              className="inline-flex min-h-12 items-center justify-center border-2 border-ink bg-pink px-6 py-3 text-sm font-semibold text-ink transition-colors hover:bg-butter focus-visible:outline-pink motion-reduce:transition-none"
             >
               Explore collection
             </Link>
           </div>
         </div>
 
-        <div className="relative overflow-hidden border-t-2 border-ink bg-ink lg:border-l-2 lg:border-t-0">
+        <div data-abstract-reveal="" className="relative overflow-hidden border-t-2 border-ink bg-ink lg:border-l-2 lg:border-t-0">
           <svg
             ref={artRef}
             viewBox="0 0 600 460"
@@ -120,7 +138,7 @@ export default function BrandAbstract() {
 
             <g data-layer="back">
               <polygon points="150,-20 430,-20 330,480 50,480" fill="#002f53" />
-              <polygon points="360,-20 620,-20 520,480 260,480" fill="#004e89" />
+              <polygon points="360,-20 620,-20 520,480 260,480" fill="#2341D5" />
               <polygon points="480,-20 540,-20 440,480 380,480" fill="#1a659e" />
             </g>
 

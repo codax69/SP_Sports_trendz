@@ -15,6 +15,7 @@ import Loading from "../components/Loading";
 import PageHeader from "../components/PageHeader";
 import ProductCard from "../components/ProductCard";
 import { EmptyState, ErrorState } from "../components/StateViews";
+import { useBatchReveal } from "../hooks/useBatchReveal";
 import { useGsapButton } from "../hooks/useGsapButton";
 import { usePageTitle } from "../hooks/usePageTitle";
 
@@ -264,7 +265,7 @@ export default function Products() {
     next.set("page", String(newPage));
     setState({ loading: true, error: null });
     setParams(next);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo(0, 0);
   };
 
   const update = (field, value) =>
@@ -347,6 +348,13 @@ export default function Products() {
   const currentSort = params.get("sort") || "newest";
   const activeCategory = params.get("category") || "";
   const isFetching = state.loading || loadedKey !== params.toString();
+  const productsGridRef = useRef(null);
+
+  useBatchReveal(productsGridRef, {
+    selector: "[data-reveal-card]",
+    enabled: !isFetching && !state.error && result.results.length > 0,
+    dependencies: [loadedKey, result.results.length],
+  });
 
   return (
     <div>
@@ -760,7 +768,10 @@ export default function Products() {
               !state.error &&
               (result.results.length ? (
                 <>
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-5">
+                  <div
+                    ref={productsGridRef}
+                    className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-5 xl:grid-cols-4"
+                  >
                     {result.results.map((product) => (
                       <ProductCard key={product.id} product={product} />
                     ))}

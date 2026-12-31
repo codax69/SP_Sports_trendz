@@ -106,7 +106,7 @@ export default function OrderDetail() {
             <Link
               ref={payBtnRef}
               to={`/orders/${order.order_number}/result?status=pending`}
-              className="inline-flex min-h-11 items-center bg-atomic-tangerine-300 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-atomic-tangerine-400"
+              className="inline-flex min-h-11 items-center border-2 border-ink bg-pink px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-butter"
             >
               Complete payment
             </Link>
@@ -196,7 +196,7 @@ export default function OrderDetail() {
           )}
 
           {order.payment_status === "refund_required" && (
-            <div className="mt-5 flex items-start gap-3 border border-danger/40 bg-atomic-tangerine-900 p-4 text-sm text-atomic-tangerine-200">
+            <div className="mt-5 flex items-start gap-3 border-2 border-ink bg-butter p-4 text-sm text-ink">
               <AlertIcon className="mt-0.5 h-5 w-5 shrink-0" />
               <p>
                 A payment arrived after cancellation and is flagged for manual

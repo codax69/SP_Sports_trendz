@@ -49,7 +49,7 @@ export default function Orders() {
         action={
           <Link
             to="/products"
-            className="font-accent text-xs uppercase tracking-[0.14em] text-white/85 hover:text-atomic-tangerine focus-visible:outline-white"
+            className="font-accent text-xs font-semibold text-chalk/85 hover:text-pink focus-visible:outline-pink"
           >
             Shop all →
           </Link>
@@ -71,7 +71,7 @@ export default function Orders() {
               action={
                 <Link
                   to="/products"
-                  className="inline-flex min-h-11 items-center bg-atomic-tangerine-300 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-atomic-tangerine-200"
+                  className="inline-flex min-h-11 items-center border-2 border-ink bg-pink px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-butter"
                 >
                   Shop now
                 </Link>

@@ -1,11 +1,52 @@
-@import url("https://fonts.googleapis.com/css2?family=Notable&family=Mukta+Vaani:wght@400;500;700&family=Telex&display=swap");
 @import "tailwindcss";
 
-@theme {
-  --font-heading: "Notable", sans-serif;
-  --font-body: "Mukta Vaani", sans-serif;
-  --font-accent: "Telex", sans-serif;
+:root {
+  --cobalt: #2341D5;
+  --ink: #00101c;
+  --chalk: #f9f9ed;
+  --pink: #ff6b35;
+  --butter: #efefd0;
 
+  color-scheme: light;
+  font-family: var(--font-body);
+  color: var(--ink);
+  background: var(--chalk);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@theme {
+  --font-heading: "Big Shoulders Display", sans-serif;
+  --font-body: "Instrument Sans", sans-serif;
+  --font-accent: "Instrument Sans", sans-serif;
+
+  /* Street-poster role tokens mapped to SP Sports Trendz brand palette */
+  --color-cobalt: #2341D5;
+  --color-cobalt-dark: #1930A3;
+  --color-ink: #00101c;
+  --color-chalk: #f9f9ed;
+  --color-pink: #ff6b35;
+  --color-pink-dark: #b83100;
+  --color-butter: #efefd0;
+
+  /* Semantic aliases mapped to brand palette */
+  --color-page: #f9f9ed;
+  --color-surface: #fcfcf6;
+  --color-surface-elevated: #fcfcf6;
+  --color-surface-muted: #efefd0;
+  --color-muted: #1930A3;
+  --color-primary: #2341D5;
+  --color-primary-hover: #1930A3;
+  --color-line: #00101c;
+  --color-control-line: #1a659e;
+  --color-border-subtle: #c7e1f6;
+  --color-danger: #b83100;
+  --color-danger-hover: #7a2100;
+  --color-success: #1a659e;
+
+  /* Full original palette scales */
   --color-atomic-tangerine-100: #3d1000;
   --color-atomic-tangerine-200: #7a2100;
   --color-atomic-tangerine-300: #b83100;
@@ -23,85 +64,44 @@
   --color-peach-glow-400: #f19955;
   --color-peach-glow: #f7c59f;
   --color-peach-glow-500: #f7c59f;
-  --color-peach-glow-600: #f9d2b4;
-  --color-peach-glow-700: #faddc6;
-  --color-peach-glow-800: #fce8d9;
   --color-peach-glow-900: #fdf4ec;
 
-  --color-beige-100: #434317;
-  --color-beige-200: #86862e;
-  --color-beige-300: #c2c24c;
-  --color-beige-400: #d9d98f;
   --color-beige: #efefd0;
   --color-beige-500: #efefd0;
-  --color-beige-600: #f3f3db;
-  --color-beige-700: #f6f6e4;
   --color-beige-800: #f9f9ed;
   --color-beige-900: #fcfcf6;
 
+  --color-steel-azure: #2341D5;
+  --color-steel-azure-500: #2341D5;
   --color-steel-azure-100: #00101c;
-  --color-steel-azure-200: #001f37;
-  --color-steel-azure-300: #002f53;
-  --color-steel-azure-400: #003e6e;
-  --color-steel-azure: #004e89;
-  --color-steel-azure-500: #004e89;
-  --color-steel-azure-600: #0078d4;
-  --color-steel-azure-700: #209eff;
-  --color-steel-azure-800: #6abeff;
-  --color-steel-azure-900: #b5dfff;
-
-  --color-baltic-blue-100: #051420;
-  --color-baltic-blue-200: #0a283f;
-  --color-baltic-blue-300: #0f3c5f;
-  --color-baltic-blue-400: #15507e;
-  --color-baltic-blue: #1a659e;
-  --color-baltic-blue-500: #1a659e;
-  --color-baltic-blue-600: #2388d6;
-  --color-baltic-blue-700: #57a6e4;
-  --color-baltic-blue-800: #8fc4ed;
+  --color-steel-azure-200: #0F1E6B;
+  --color-steel-azure-300: #1930A3;
+  --color-steel-azure-400: #2341D5;
+  --color-baltic-blue: #2341D5;
   --color-baltic-blue-900: #c7e1f6;
-
-  --color-page: #f9f9ed;
-  --color-surface: #fcfcf6;
-  --color-ink: #00101c;
-  --color-muted: #15507e;
-  --color-primary: #004e89;
-  --color-primary-hover: #002f53;
-  --color-line: #c7e1f6;
-  --color-control-line: #1a659e;
-  --color-danger: #b83100;
-  --color-danger-hover: #7a2100;
-  --color-success: #1a659e;
-
-  --color-border-subtle: #d5dce3;
-  --color-surface-elevated: #ffffff;
-  --color-surface-muted: #f2f4f6;
-}
-
-:root {
-  color-scheme: light;
-  font-family: var(--font-body);
-  color: var(--color-ink);
-  background: var(--color-page);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
 
 html {
   min-width: 320px;
-  scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
-  background: var(--color-page);
-  color: var(--color-ink);
+  overflow-x: clip;
+  background: var(--chalk);
+  color: var(--ink);
   font-family: var(--font-body);
-  letter-spacing: 0.01em;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+@media (min-width: 1024px) {
+  body {
+    font-size: 18px;
+  }
 }
 
 @layer base {
@@ -121,12 +121,14 @@ body {
   h3,
   h4 {
     font-family: var(--font-heading);
-    letter-spacing: 0.04em;
+    font-weight: 900;
+    line-height: 0.9;
+    letter-spacing: -0.01em;
     text-wrap: balance;
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-primary);
+    outline: 3px solid var(--pink);
     outline-offset: 2px;
   }
 }
@@ -141,7 +143,7 @@ textarea {
 
 button {
   cursor: pointer;
-  transition-property: background-color, border-color, color, transform;
+  transition-property: background-color, border-color, color;
   transition-duration: 150ms;
 }
 
@@ -149,19 +151,10 @@ button:disabled {
   cursor: not-allowed;
 }
 
-button:not([data-gsap-motion]):active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-button[data-gsap-motion],
-a[data-gsap-motion] {
-  transition-property: background-color, border-color, color;
-}
-
 input,
 select,
 textarea {
-  accent-color: var(--color-primary);
+  accent-color: var(--cobalt);
 }
 
 .price-range-control {
@@ -174,8 +167,57 @@ img {
 }
 
 ::selection {
-  background: #c7e1f6;
-  color: var(--color-ink);
+  background: var(--pink);
+  color: var(--ink);
+}
+
+.poster-display {
+  font-family: var(--font-heading);
+  font-weight: 900;
+  line-height: 0.85;
+  letter-spacing: -0.015em;
+  font-size: clamp(4rem, 13vw, 13rem);
+}
+
+.vertical-panel-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+@layer components {
+  .page-header-tone-ink {
+    --ph-slash-primary: var(--cobalt);
+    --ph-slash-accent: var(--pink);
+    --ph-slash-opacity: 0.55;
+  }
+
+  .page-header-tone-azure {
+    --ph-slash-primary: var(--ink);
+    --ph-slash-accent: var(--butter);
+    --ph-slash-opacity: 0.35;
+  }
+
+  .page-header-tone-tangerine {
+    --ph-slash-primary: var(--butter);
+    --ph-slash-accent: var(--ink);
+    --ph-slash-opacity: 0.3;
+  }
+
+  .page-header-tone-beige {
+    --ph-slash-primary: var(--cobalt);
+    --ph-slash-accent: var(--pink);
+    --ph-slash-opacity: 0.25;
+  }
+
+  .page-header-slash-primary {
+    fill: var(--ph-slash-primary);
+    fill-opacity: var(--ph-slash-opacity);
+  }
+
+  .page-header-slash-accent {
+    fill: var(--ph-slash-accent);
+    fill-opacity: 0.35;
+  }
 }
 
 @keyframes marquee-scroll {
@@ -196,33 +238,5 @@ img {
 
   .animate-marquee:hover {
     animation-play-state: paused;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-marquee {
-    animation: none;
-    flex-wrap: wrap;
-    width: 100%;
-    justify-content: center;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-
-  button:active:not(:disabled) {
-    transform: none;
   }
 }

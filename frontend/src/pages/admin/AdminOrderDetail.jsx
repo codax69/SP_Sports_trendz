@@ -197,7 +197,7 @@ export default function AdminOrderDetail() {
               <button
                 type="submit"
                 disabled={state.busy}
-                className="bg-atomic-tangerine-300 px-4 py-2 text-sm font-semibold text-white hover:bg-atomic-tangerine-200 disabled:opacity-60"
+                className="border-2 border-ink bg-pink px-4 py-2 text-sm font-semibold text-ink hover:bg-butter disabled:opacity-60"
               >
                 Save tracking
               </button>

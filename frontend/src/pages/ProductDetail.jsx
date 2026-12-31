@@ -264,7 +264,7 @@ export default function ProductDetail() {
                     <p className="text-base text-muted line-through">
                       {formatPrice(basePrice)}
                     </p>
-                    <span className="bg-atomic-tangerine-300 px-2 py-0.5 font-accent text-[0.65rem] uppercase leading-none tracking-[0.12em] text-white">
+                    <span className="border border-ink bg-pink px-2 py-0.5 text-xs font-semibold leading-none text-ink">
                       {discountPct}% off
                     </span>
                   </>

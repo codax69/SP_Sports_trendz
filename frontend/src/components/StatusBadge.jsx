@@ -1,15 +1,15 @@
 import { readableStatus } from '../utils/format'
 
 const STATUS_STYLES = {
-  pending_payment: 'border-peach-glow-200/50 bg-peach-glow-900 text-peach-glow-100',
-  confirmed: 'border-primary/35 bg-baltic-blue-900/50 text-steel-azure-300',
-  packed: 'border-primary/35 bg-baltic-blue-900/50 text-steel-azure-300',
-  shipped: 'border-ink/25 bg-surface-muted text-ink',
-  delivered: 'border-ink bg-ink text-white',
-  paid: 'border-primary bg-primary text-white',
-  cancelled: 'border-danger/40 bg-danger/5 text-danger',
-  failed: 'border-danger/40 bg-danger/5 text-danger',
-  refund_required: 'border-danger/50 bg-atomic-tangerine-900 text-atomic-tangerine-200',
+  pending_payment: 'border-ink bg-butter text-ink',
+  confirmed: 'border-ink bg-cobalt text-chalk',
+  packed: 'border-ink bg-cobalt text-chalk',
+  shipped: 'border-ink bg-surface-muted text-ink',
+  delivered: 'border-ink bg-ink text-chalk',
+  paid: 'border-ink bg-pink text-ink',
+  cancelled: 'border-danger bg-danger/10 text-danger',
+  failed: 'border-danger bg-danger/10 text-danger',
+  refund_required: 'border-ink bg-butter text-ink',
 }
 
 export default function StatusBadge({ status, label, className = '' }) {

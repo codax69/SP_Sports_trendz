@@ -72,7 +72,7 @@ export default function AuthLayout({
             fill="none"
             className="pointer-events-none absolute inset-0 z-0 h-full w-full"
           >
-            <polygon points="220,-20 410,-20 300,540 110,540" fill="#004e89" fillOpacity="0.28" />
+            <polygon points="220,-20 410,-20 300,540 110,540" fill="#2341D5" fillOpacity="0.28" />
             <polygon points="340,-20 420,-20 310,540 230,540" fill="#ff6b35" fillOpacity="0.2" />
             <polygon points="-10,455 240,455 232,472 -18,472" fill="#ff6b35" fillOpacity="0.85" />
           </svg>
@@ -92,7 +92,7 @@ export default function AuthLayout({
             <ul className="mt-8 space-y-3 border-t border-white/20 pt-6 text-sm text-white/90">
               {HIGHLIGHTS.map((item) => (
                 <li key={item} className="flex items-center gap-3">
-                  <CheckIcon className="h-4 w-4 shrink-0 text-atomic-tangerine" />
+                  <CheckIcon className="h-4 w-4 shrink-0 text-pink" />
                   <span>{item}</span>
                 </li>
               ))}
@@ -104,7 +104,7 @@ export default function AuthLayout({
           </p>
         </aside>
 
-        <section className="border-t-4 border-t-atomic-tangerine-300 p-6 sm:p-10 lg:border-l-2 lg:border-l-ink lg:border-t-0">
+        <section className="border-t-4 border-t-pink p-6 sm:p-10 lg:border-l-2 lg:border-l-ink lg:border-t-0">
           <h1 className="font-heading text-2xl font-bold uppercase text-ink sm:text-3xl">{title}</h1>
           {subtitle && <p className="mt-2 text-sm leading-relaxed text-muted">{subtitle}</p>}
 

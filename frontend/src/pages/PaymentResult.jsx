@@ -112,7 +112,7 @@ export default function PaymentResult() {
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-      <div className="mx-auto max-w-xl border-2 border-ink border-t-4 border-t-atomic-tangerine-300 bg-surface-elevated p-6 text-center sm:p-10">
+      <div className="mx-auto max-w-xl border-2 border-ink border-t-4 border-t-pink bg-surface-elevated p-6 text-center sm:p-10">
         <div
           role="status"
           aria-live="polite"

@@ -139,7 +139,7 @@ export default function Profile() {
           { label: 'Profile' },
         ]}
         action={(
-          <Link to="/orders" className="font-accent text-xs uppercase tracking-[0.14em] text-white/85 hover:text-atomic-tangerine focus-visible:outline-white">
+          <Link to="/orders" className="font-accent text-xs font-semibold text-chalk/85 hover:text-pink focus-visible:outline-pink">
             View orders →
           </Link>
         )}

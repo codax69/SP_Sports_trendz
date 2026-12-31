@@ -9,6 +9,7 @@ import AdminLayout from './components/AdminLayout'
 import Layout from './components/Layout'
 import Loading from './components/Loading'
 import ProtectedRoute from './components/ProtectedRoute'
+import SmoothScroll from './components/SmoothScroll'
 import { clearAuth, restoreSession } from './store/authSlice'
 import { fetchCart, resetCart } from './store/cartSlice'
 
@@ -70,8 +71,9 @@ export default function App() {
   }, [dispatch, user]);
 
   return (
-    <Suspense fallback={<Loading label="Loading page..." />}>
-      <Routes>
+    <SmoothScroll>
+      <Suspense fallback={<Loading label="Loading page..." />}>
+        <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
           <Route path="/products" element={<Products />} />
@@ -111,7 +113,8 @@ export default function App() {
           <Route path="payments" element={<AdminPayments />} />
           <Route path="audit-log" element={<AdminAuditLog />} />
         </Route>
-      </Routes>
-    </Suspense>
+        </Routes>
+      </Suspense>
+    </SmoothScroll>
   );
 }

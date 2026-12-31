@@ -18,7 +18,7 @@ export default function NotFound() {
       >
         <polygon
           points="480,-20 720,-20 600,520 360,520"
-          fill="#004e89"
+          fill="#2341D5"
           fillOpacity="0.28"
         />
         <polygon
@@ -33,7 +33,7 @@ export default function NotFound() {
           404
         </p>
         <div
-          className="mt-6 h-1.5 w-24 -skew-x-12 bg-atomic-tangerine"
+          className="mt-6 h-1.5 w-24 -skew-x-12 bg-pink"
           aria-hidden="true"
         />
         <h1 className="font-heading mt-6 text-2xl font-bold uppercase text-white sm:text-4xl">
@@ -46,7 +46,7 @@ export default function NotFound() {
           <Link
             ref={shopRef}
             to="/products"
-            className="inline-flex min-h-12 items-center justify-center bg-atomic-tangerine-300 px-6 py-3 text-sm font-bold uppercase tracking-[0.06em] text-white transition-colors hover:bg-atomic-tangerine-400 focus-visible:outline-white motion-reduce:transition-none"
+            className="inline-flex min-h-12 items-center justify-center border-2 border-ink bg-pink px-6 py-3 text-sm font-semibold text-ink transition-colors hover:bg-butter focus-visible:outline-pink motion-reduce:transition-none"
           >
             Shop sportswear
           </Link>

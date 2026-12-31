@@ -77,17 +77,17 @@ export default function ProductCard({ product, surface = 'light' }) {
   const isDark = surface === 'dark'
 
   return (
-    <article ref={cardRef} className="group min-w-0">
+    <article ref={cardRef} data-reveal-card="" className="group min-w-0">
       <Link
         ref={linkRef}
         to={`/products/${product.slug}`}
         data-gsap-motion=""
         className={`block ${isDark ? 'focus-visible:outline-white' : 'focus-visible:outline-primary'}`}
       >
-        <div
+          <div
           ref={frameRef}
-          className={`relative aspect-[4/5] overflow-hidden border bg-surface-elevated ${
-            isDark ? 'border-white/20' : 'border-ink/15'
+          className={`relative aspect-[4/5] overflow-hidden border-2 bg-surface-elevated ${
+            isDark ? 'border-chalk/30' : 'border-ink'
           }`}
         >
           <ProductImage
@@ -98,13 +98,13 @@ export default function ProductCard({ product, surface = 'light' }) {
           {(product.is_featured || hasSale) && (
             <div className="pointer-events-none absolute left-0 top-0 flex flex-col items-start gap-1 p-2">
               {hasSale && (
-                <span className="bg-atomic-tangerine-300 px-2.5 py-1 font-accent text-[0.65rem] uppercase leading-none tracking-[0.14em] text-white">
+                <span className="border border-ink bg-pink px-2.5 py-1 text-xs font-semibold leading-none text-ink">
                   Sale
                 </span>
               )}
               {product.is_featured && (
-                <span className="bg-ink px-2.5 py-1 font-accent text-[0.65rem] uppercase leading-none tracking-[0.14em] text-white">
-                  Featured
+                <span className="bg-ink px-2.5 py-1 text-xs font-semibold leading-none text-butter">
+                  Drop
                 </span>
               )}
             </div>
@@ -114,14 +114,14 @@ export default function ProductCard({ product, surface = 'light' }) {
         <div
           className={`border-b-2 pb-3 pt-3 transition-colors ${
             isDark
-              ? 'border-white/20 group-hover:border-atomic-tangerine'
-              : 'border-ink/15 group-hover:border-atomic-tangerine-300'
+              ? 'border-chalk/25 group-hover:border-pink'
+              : 'border-ink group-hover:border-cobalt'
           }`}
         >
           <h3
             className={`font-body text-base font-bold leading-snug transition-colors ${
               isDark
-                ? 'text-white group-hover:text-atomic-tangerine'
+                ? 'text-chalk group-hover:text-pink'
                 : 'text-ink group-hover:text-primary'
             }`}
           >

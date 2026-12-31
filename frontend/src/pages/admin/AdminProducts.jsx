@@ -148,7 +148,7 @@ export default function AdminProducts() {
         <button
           type="button"
           onClick={openCreate}
-          className="bg-atomic-tangerine-300 px-4 py-2 text-sm font-bold text-white hover:bg-atomic-tangerine-200"
+          className="border-2 border-ink bg-pink px-4 py-2 text-sm font-semibold text-ink hover:bg-butter"
         >
           Add product
         </button>

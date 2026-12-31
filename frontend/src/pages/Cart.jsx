@@ -48,7 +48,7 @@ export default function Cart() {
           data.items.length > 0 ? (
             <Link
               to="/products"
-              className="font-accent text-xs uppercase tracking-[0.14em] text-white/85 hover:text-atomic-tangerine focus-visible:outline-white"
+              className="font-accent text-xs font-semibold text-chalk/85 hover:text-pink focus-visible:outline-pink"
             >
               Continue shopping →
             </Link>
@@ -74,7 +74,7 @@ export default function Cart() {
               action={
                 <Link
                   to="/products"
-                  className="inline-flex min-h-11 items-center bg-atomic-tangerine-300 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-atomic-tangerine-200"
+                  className="inline-flex min-h-11 items-center border-2 border-ink bg-pink px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-butter"
                 >
                   Start shopping
                 </Link>
@@ -194,7 +194,7 @@ export default function Cart() {
                 <Link
                   ref={checkoutRef}
                   to="/checkout"
-                  className="mt-6 flex min-h-12 w-full items-center justify-center bg-atomic-tangerine-300 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-atomic-tangerine-200 focus-visible:outline-primary motion-reduce:transition-none"
+                  className="mt-6 flex min-h-12 w-full items-center justify-center border-2 border-ink bg-pink px-5 py-3 text-sm font-semibold text-ink transition-colors hover:bg-butter focus-visible:outline-cobalt motion-reduce:transition-none"
                 >
                   Proceed to checkout
                 </Link>

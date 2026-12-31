@@ -31,21 +31,21 @@ export default function AdminLayout() {
   const navClass = ({ isActive }) =>
     `block whitespace-nowrap border-l-2 px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-primary motion-reduce:transition-none ${
       isActive
-        ? 'border-atomic-tangerine-300 bg-surface-muted font-semibold text-ink'
+        ? 'border-pink bg-surface-muted font-semibold text-ink'
         : 'border-transparent text-muted hover:bg-surface-muted hover:text-ink'
     }`
 
   const mobileNavClass = ({ isActive }) =>
     `whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-primary motion-reduce:transition-none ${
       isActive
-        ? 'border-atomic-tangerine-300 font-semibold text-ink'
+        ? 'border-pink font-semibold text-ink'
         : 'border-transparent text-muted hover:text-ink'
     }`
 
   return (
     <div className="flex min-h-dvh flex-col bg-page text-ink">
       <header className="sticky top-0 z-30 border-b border-ink/15 bg-surface-elevated">
-        <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex min-h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-4">
             <Link to="/admin" className="leading-none focus-visible:outline-primary" aria-label="Admin dashboard">
               <BrandLogo tone="dark" size="header" />

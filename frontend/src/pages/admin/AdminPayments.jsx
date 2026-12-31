@@ -60,14 +60,14 @@ export default function AdminPayments() {
         <button
           type="button"
           onClick={() => setTab('payments')}
-          className={`border-b-2 px-4 py-2 text-sm font-semibold ${tab === 'payments' ? 'border-atomic-tangerine-300 text-ink' : 'border-transparent text-muted'}`}
+          className={`border-b-2 px-4 py-2 text-sm font-semibold ${tab === 'payments' ? 'border-pink text-ink' : 'border-transparent text-muted'}`}
         >
           Payments ({payments.length})
         </button>
         <button
           type="button"
           onClick={() => setTab('webhooks')}
-          className={`border-b-2 px-4 py-2 text-sm font-semibold ${tab === 'webhooks' ? 'border-atomic-tangerine-300 text-ink' : 'border-transparent text-muted'}`}
+          className={`border-b-2 px-4 py-2 text-sm font-semibold ${tab === 'webhooks' ? 'border-pink text-ink' : 'border-transparent text-muted'}`}
         >
           Webhooks ({webhooks.length})
         </button>

@@ -43,7 +43,7 @@ export async function payWithRazorpay(orderNumber, prefill = {}) {
     description: `Order ${orderNumber}`,
     order_id: gateway.gateway_order_id,
     prefill,
-    theme: { color: '#004e89' },
+    theme: { color: '#2341D5' },
   })
 
   const { data: order } = await api.post('/payments/verify/', {

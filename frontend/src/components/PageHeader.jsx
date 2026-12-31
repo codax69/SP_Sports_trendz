@@ -4,48 +4,36 @@ import { ChevronRightIcon } from './Icons'
 
 const TONES = {
   ink: {
-    section: 'border-b-2 border-atomic-tangerine-300 bg-ink text-white',
-    crumb: 'text-white/65',
-    crumbHover: 'hover:text-white focus-visible:outline-white',
-    crumbCurrent: 'text-white',
-    crumbIcon: 'text-white/35',
-    subtitle: 'text-white/75',
-    slashPrimary: '#004e89',
-    slashAccent: '#ff6b35',
-    slashOpacity: '0.45',
+    section: 'page-header-tone-ink border-b-2 border-ink bg-ink text-chalk',
+    crumb: 'text-chalk/70',
+    crumbHover: 'hover:text-pink focus-visible:outline-pink',
+    crumbCurrent: 'text-chalk',
+    crumbIcon: 'text-chalk/40',
+    subtitle: 'text-chalk/80',
   },
   azure: {
-    section: 'border-b-2 border-ink bg-primary text-white',
-    crumb: 'text-white/75',
-    crumbHover: 'hover:text-white focus-visible:outline-white',
-    crumbCurrent: 'text-white',
-    crumbIcon: 'text-white/40',
-    subtitle: 'text-white/80',
-    slashPrimary: '#00101c',
-    slashAccent: '#ff6b35',
-    slashOpacity: '0.32',
+    section: 'page-header-tone-azure border-b-2 border-ink bg-cobalt text-chalk',
+    crumb: 'text-chalk/80',
+    crumbHover: 'hover:text-butter focus-visible:outline-pink',
+    crumbCurrent: 'text-chalk',
+    crumbIcon: 'text-chalk/45',
+    subtitle: 'text-chalk/85',
   },
   tangerine: {
-    section: 'border-b-2 border-ink bg-atomic-tangerine-300 text-white',
-    crumb: 'text-white/80',
-    crumbHover: 'hover:text-white focus-visible:outline-white',
-    crumbCurrent: 'text-white',
-    crumbIcon: 'text-white/45',
-    subtitle: 'text-white/90',
-    slashPrimary: '#00101c',
-    slashAccent: '#fcfcf6',
-    slashOpacity: '0.28',
+    section: 'page-header-tone-tangerine border-b-2 border-ink bg-pink text-ink',
+    crumb: 'text-ink/75',
+    crumbHover: 'hover:text-ink focus-visible:outline-ink',
+    crumbCurrent: 'text-ink',
+    crumbIcon: 'text-ink/45',
+    subtitle: 'text-ink/85',
   },
   beige: {
-    section: 'border-b-2 border-ink bg-beige text-ink',
-    crumb: 'text-muted',
-    crumbHover: 'hover:text-ink focus-visible:outline-primary',
+    section: 'page-header-tone-beige border-b-2 border-ink bg-butter text-ink',
+    crumb: 'text-ink/75',
+    crumbHover: 'hover:text-cobalt focus-visible:outline-cobalt',
     crumbCurrent: 'text-ink',
-    crumbIcon: 'text-ink/35',
-    subtitle: 'text-muted',
-    slashPrimary: '#004e89',
-    slashAccent: '#b83100',
-    slashOpacity: '0.18',
+    crumbIcon: 'text-ink/40',
+    subtitle: 'text-ink/85',
   },
 }
 
@@ -70,13 +58,11 @@ export default function PageHeader({
       >
         <polygon
           points="140,-10 310,-10 250,210 80,210"
-          fill={styles.slashPrimary}
-          fillOpacity={styles.slashOpacity}
+          className="page-header-slash-primary"
         />
         <polygon
           points="330,-10 390,-10 330,210 270,210"
-          fill={styles.slashAccent}
-          fillOpacity="0.35"
+          className="page-header-slash-accent"
         />
       </svg>
 

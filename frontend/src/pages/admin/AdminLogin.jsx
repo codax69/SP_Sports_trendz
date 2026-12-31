@@ -88,7 +88,7 @@ export default function AdminLogin() {
           type="submit"
           disabled={loading}
           aria-busy={loading}
-          className="mt-2 min-h-11 w-full bg-atomic-tangerine-300 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-atomic-tangerine-200 focus-visible:outline-primary disabled:opacity-60 motion-reduce:transition-none"
+          className="mt-2 min-h-11 w-full border-2 border-ink bg-pink px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-butter focus-visible:outline-cobalt disabled:opacity-60 motion-reduce:transition-none"
         >
           {loading ? 'Signing in...' : 'Sign in'}
         </button>

@@ -20,6 +20,7 @@ import {
 import MobileBottomNav from './MobileBottomNav'
 import ShoppingBagIcon from './ShoppingBagIcon'
 import { useGsapButton } from '../hooks/useGsapButton'
+import { gsap, prefersReducedMotion, useGSAP } from '../lib/gsap'
 import { logout } from '../store/authSlice'
 import { resetCart } from '../store/cartSlice'
 
@@ -50,8 +51,11 @@ export default function Layout() {
   const [searchDraft, setSearchDraft] = useState(() => ({ key: location.search, value: routeSearch }))
   const searchQuery = searchDraft.key === location.search ? searchDraft.value : routeSearch
   const [searchOpen, setSearchOpen] = useState(false)
+  const [promoVisible, setPromoVisible] = useState(true)
   const desktopSearchInputRef = useRef(null)
   const mobileSearchInputRef = useRef(null)
+  const desktopNavRef = useRef(null)
+  const activeNavIndicatorRef = useRef(null)
 
   useEffect(() => {
     if (!searchOpen) return
@@ -85,6 +89,61 @@ export default function Layout() {
   const actionRef = useGsapButton({ hoverScale: 1.03 })
   const cartRef = useGsapButton({ hoverScale: 1.03 })
 
+  useGSAP((_, contextSafe) => {
+    const nav = desktopNavRef.current
+    const indicator = activeNavIndicatorRef.current
+    if (!nav || !indicator) return
+
+    let hasPosition = false
+    const updateIndicator = contextSafe(() => {
+      const activeLink = nav.querySelector('[aria-current="page"]')
+      const width = activeLink?.getBoundingClientRect().width ?? 0
+
+      if (!activeLink || width === 0) {
+        gsap.set(indicator, { autoAlpha: 0 })
+        hasPosition = false
+        return
+      }
+
+      const x = activeLink.offsetLeft
+      const nextPosition = {
+        x,
+        scaleX: width,
+        autoAlpha: 1,
+        transformOrigin: 'left center',
+      }
+
+      if (!hasPosition || prefersReducedMotion()) {
+        gsap.set(indicator, nextPosition)
+        hasPosition = true
+        return
+      }
+
+      gsap.to(indicator, {
+        ...nextPosition,
+        duration: 0.36,
+        ease: 'power3.out',
+        overwrite: 'auto',
+      })
+    })
+
+    updateIndicator()
+    const resizeObserver = new ResizeObserver(updateIndicator)
+    resizeObserver.observe(nav)
+    const mutationObserver = new MutationObserver(updateIndicator)
+    mutationObserver.observe(nav, {
+      attributes: true,
+      attributeFilter: ['aria-current'],
+      childList: true,
+      subtree: true,
+    })
+
+    return () => {
+      resizeObserver.disconnect()
+      mutationObserver.disconnect()
+    }
+  }, { scope: desktopNavRef })
+
   const handleLogout = async () => {
     await dispatch(logout())
     dispatch(resetCart())
@@ -103,16 +162,16 @@ export default function Layout() {
 
   const linkClass = ({ isActive }) => {
     if (isTransparent) {
-      return `border-b-2 px-1 py-2 text-sm font-medium transition-colors focus-visible:outline-white motion-reduce:transition-none ${
+      return `border-b-2 border-transparent px-1 py-2 text-sm font-semibold transition-colors focus-visible:outline-pink motion-reduce:transition-none ${
         isActive
-          ? 'border-white text-white'
-          : 'border-transparent text-white/85 hover:border-white/50 hover:text-white'
+          ? 'text-white'
+          : 'text-white/85 hover:text-white'
       }`
     }
-    return `border-b-2 px-1 py-2 text-sm font-medium transition-colors focus-visible:outline-primary motion-reduce:transition-none ${
+    return `border-b-2 border-transparent px-1 py-2 text-sm font-semibold transition-colors focus-visible:outline-pink motion-reduce:transition-none ${
       isActive
-        ? 'border-atomic-tangerine-300 text-ink'
-        : 'border-transparent text-muted hover:border-ink/25 hover:text-ink'
+        ? 'text-ink'
+        : 'text-muted hover:text-ink'
     }`
   }
 
@@ -120,25 +179,24 @@ export default function Layout() {
     ? `fixed inset-x-0 top-0 z-30 border-b-2 transition-[background-color,border-color,color] duration-200 motion-reduce:transition-none ${
         isTransparent
           ? 'border-transparent bg-transparent text-white'
-          : 'border-ink bg-surface-elevated text-ink'
+          : 'border-ink bg-chalk text-ink'
       }`
-    : 'sticky top-0 z-30 border-b-2 border-ink bg-surface-elevated text-ink'
+    : 'sticky top-0 z-30 border-b-2 border-ink bg-chalk text-ink'
 
   const actionButtonClass = isTransparent
-    ? 'hidden px-3 py-2 text-sm font-medium text-white/90 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-white motion-reduce:transition-none md:inline-flex'
-    : 'hidden px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-primary motion-reduce:transition-none md:inline-flex'
+    ? 'hidden px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-pink hover:text-ink focus-visible:outline-pink motion-reduce:transition-none md:inline-flex'
+    : 'hidden px-3 py-2 text-sm font-semibold text-ink transition-colors hover:bg-pink hover:text-ink focus-visible:outline-pink motion-reduce:transition-none md:inline-flex'
 
   const cartLinkClass = isTransparent
-    ? 'inline-flex min-h-10 items-center gap-2 px-2 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-white motion-reduce:transition-none sm:px-3'
-    : 'inline-flex min-h-10 items-center gap-2 px-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted focus-visible:outline-primary motion-reduce:transition-none sm:px-3'
+    ? 'inline-flex min-h-10 items-center gap-2 px-2 text-sm font-semibold text-white transition-colors hover:bg-white/15 focus-visible:outline-pink motion-reduce:transition-none sm:px-3'
+    : 'inline-flex min-h-10 items-center gap-2 px-2 text-sm font-semibold text-ink transition-colors hover:bg-ink/10 focus-visible:outline-pink motion-reduce:transition-none sm:px-3'
 
   const mobileLogoutClass = isTransparent
-    ? 'inline-flex min-h-10 items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-white/90 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-white motion-reduce:transition-none md:hidden'
-    : 'inline-flex min-h-10 items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-primary motion-reduce:transition-none md:hidden'
+    ? 'inline-flex min-h-10 items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/15 focus-visible:outline-pink motion-reduce:transition-none md:hidden'
+    : 'inline-flex min-h-10 items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-ink/10 focus-visible:outline-pink motion-reduce:transition-none md:hidden'
 
-  const cartBadgeClass = isTransparent
-    ? 'inline-flex h-5 min-w-5 items-center justify-center bg-atomic-tangerine-300 px-1 text-xs font-bold leading-none text-white'
-    : 'inline-flex h-5 min-w-5 items-center justify-center bg-atomic-tangerine-300 px-1 text-xs font-bold leading-none text-white'
+  const cartBadgeClass =
+    'inline-flex h-5 min-w-5 items-center justify-center bg-pink px-1 text-xs font-semibold leading-none text-ink'
 
   const searchForm = (id, className, inputRef) => (
     <form
@@ -179,21 +237,33 @@ export default function Layout() {
   return (
     <div className="flex min-h-dvh flex-col bg-page text-ink">
       <header className={headerClass}>
-        <div className="bg-atomic-tangerine-300 text-white">
-          <div className="mx-auto flex min-h-8 w-full max-w-7xl items-center justify-center gap-2 px-4 py-1 sm:justify-between sm:px-6 lg:px-8">
-            <p className="flex min-w-0 items-center gap-1.5 truncate font-accent text-[0.65rem] uppercase tracking-[0.08em] sm:text-xs sm:tracking-[0.14em]">
-              <TruckIcon className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">Free delivery above {PROMO_DELIVERY_THRESHOLD} · Code: {PROMO_COUPON_CODE}</span>
-            </p>
-            <div className="hidden shrink-0 items-center gap-3 sm:flex" role="group" aria-label="Social media">
-              {SOCIAL_ICONS.map(({ label, Icon }) => (
-                <span key={label} role="img" aria-label={label} title={label} className="text-white/90">
-                  <Icon className="h-3.5 w-3.5" />
-                </span>
-              ))}
+        {promoVisible && (
+          <div className="border-b-2 border-ink bg-pink text-ink">
+            <div className="relative mx-auto flex min-h-8 w-full max-w-7xl items-center justify-center gap-2 px-12 py-1 sm:justify-between sm:px-6 lg:px-8">
+              <p className="flex min-w-0 items-center gap-1.5 truncate font-accent text-[0.68rem] font-semibold sm:text-xs">
+                <TruckIcon className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">Free delivery above {PROMO_DELIVERY_THRESHOLD} · Code: {PROMO_COUPON_CODE}</span>
+              </p>
+              <div className="absolute right-4 top-1/2 flex -translate-y-1/2 items-center gap-3 sm:static sm:translate-y-0">
+                <div className="hidden shrink-0 items-center gap-3 sm:flex" role="group" aria-label="Social media">
+                  {SOCIAL_ICONS.map(({ label, Icon }) => (
+                    <span key={label} role="img" aria-label={label} title={label} className="text-ink">
+                      <Icon className="h-3.5 w-3.5" />
+                    </span>
+                  ))}
+                </div>
+                <Button
+                  type="button"
+                  aria-label="Close delivery announcement"
+                  onClick={() => setPromoVisible(false)}
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-ink transition-colors hover:bg-ink/10 focus-visible:outline-ink"
+                >
+                  <CloseIcon className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex min-h-16 items-center justify-between gap-3 py-2">
@@ -209,7 +279,11 @@ export default function Layout() {
               <BrandLogo tone={isTransparent ? 'light' : 'dark'} size="header" />
             </Link>
 
-            <nav className="hidden items-center gap-6 md:flex" aria-label="Main navigation">
+            <nav
+              ref={desktopNavRef}
+              className="relative hidden items-center gap-6 md:flex"
+              aria-label="Main navigation"
+            >
               {NAV_LINKS.map((link) => (
                 <NavLink key={link.to} to={link.to} end={link.end} className={linkClass}>
                   {link.label}
@@ -224,6 +298,14 @@ export default function Layout() {
                   )}
                 </>
               )}
+              <span
+                ref={activeNavIndicatorRef}
+                aria-hidden="true"
+                className={`pointer-events-none absolute bottom-0 left-0 h-0.5 w-px origin-left ${
+                  isTransparent ? 'bg-white' : 'bg-pink'
+                }`}
+                style={{ transformOrigin: 'left center' }}
+              />
             </nav>
 
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
@@ -303,66 +385,70 @@ export default function Layout() {
         <Outlet />
       </main>
 
-      <footer className="border-t-4 border-atomic-tangerine-300 bg-ink pb-[calc(4rem+env(safe-area-inset-bottom))] text-white md:pb-0">
-        <div className="border-b border-white/15">
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-end sm:justify-between sm:px-6 lg:px-8">
-            <p className="font-heading text-3xl font-bold uppercase leading-none text-white sm:text-5xl">
-              SP Sports Trendz
-            </p>
-            <Link
-              to="/products"
-              className="inline-flex min-h-11 w-fit shrink-0 items-center bg-atomic-tangerine-300 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-atomic-tangerine-400 focus-visible:outline-white"
-            >
-              Shop all gear
-            </Link>
+      <footer className="border-t-2 border-ink bg-ink pb-[calc(4rem+env(safe-area-inset-bottom))] text-chalk md:pb-0">
+        <div className="border-b-2 border-white/15">
+          <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+            <div className="grid grid-cols-12 items-end gap-6">
+              <p className="col-span-12 font-heading text-[clamp(3.6rem,11.5vw,10.5rem)] font-black uppercase leading-[0.84] tracking-[-0.015em] text-chalk lg:col-span-9">
+                SP Sports Trendz
+              </p>
+              <div className="col-span-12 flex lg:col-span-3 lg:justify-end">
+                <Link
+                  to="/products"
+                  className="inline-flex min-h-12 w-fit shrink-0 items-center border-2 border-chalk bg-pink px-6 py-3 text-base font-semibold text-ink transition-colors hover:bg-butter focus-visible:outline-pink"
+                >
+                  Shop all gear
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-5 lg:px-8">
-          <div className="sm:col-span-2 lg:col-span-2">
-            <BrandLogo tone="light" size="footer" className="text-white" />
-            <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/75">
-              Activewear and sportswear built for daily training, running, and match days.
+        <div className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-12 lg:px-8">
+          <div className="sm:col-span-2 lg:col-span-5">
+            <BrandLogo tone="light" size="footer" className="text-chalk" />
+            <p className="mt-4 max-w-xs text-base leading-relaxed text-chalk/80">
+              Streetwear and active essentials built for movement, court sessions, and city wear.
             </p>
           </div>
-          <div>
-            <h2 className="font-accent text-xs uppercase tracking-[0.18em] text-white/60">Shop</h2>
-            <ul className="mt-4 space-y-2.5 text-sm text-white/85">
-              <li><Link to="/products" className="transition-colors hover:text-atomic-tangerine focus-visible:outline-white">All products</Link></li>
-              <li><Link to="/products?featured=true" className="transition-colors hover:text-atomic-tangerine focus-visible:outline-white">Featured</Link></li>
-              <li><Link to="/cart" className="transition-colors hover:text-atomic-tangerine focus-visible:outline-white">Cart</Link></li>
+          <div className="lg:col-span-2">
+            <h2 className="font-body text-sm font-semibold text-butter">Shop</h2>
+            <ul className="mt-4 space-y-2.5 text-base text-chalk/85">
+              <li><Link to="/products" className="transition-colors hover:text-pink focus-visible:outline-pink">All products</Link></li>
+              <li><Link to="/products?featured=true" className="transition-colors hover:text-pink focus-visible:outline-pink">Featured drops</Link></li>
+              <li><Link to="/cart" className="transition-colors hover:text-pink focus-visible:outline-pink">Cart</Link></li>
             </ul>
           </div>
-          <div>
-            <h2 className="font-accent text-xs uppercase tracking-[0.18em] text-white/60">Help</h2>
-            <ul className="mt-4 space-y-2.5 text-sm text-white/85">
-              <li><Link to="/contact" className="transition-colors hover:text-atomic-tangerine focus-visible:outline-white">Contact</Link></li>
-              <li><Link to="/shipping" className="transition-colors hover:text-atomic-tangerine focus-visible:outline-white">Shipping</Link></li>
-              <li><Link to="/returns" className="transition-colors hover:text-atomic-tangerine focus-visible:outline-white">Returns</Link></li>
+          <div className="lg:col-span-2">
+            <h2 className="font-body text-sm font-semibold text-butter">Help</h2>
+            <ul className="mt-4 space-y-2.5 text-base text-chalk/85">
+              <li><Link to="/contact" className="transition-colors hover:text-pink focus-visible:outline-pink">Contact</Link></li>
+              <li><Link to="/shipping" className="transition-colors hover:text-pink focus-visible:outline-pink">Shipping</Link></li>
+              <li><Link to="/returns" className="transition-colors hover:text-pink focus-visible:outline-pink">Returns</Link></li>
             </ul>
           </div>
-          <div>
-            <h2 className="font-accent text-xs uppercase tracking-[0.18em] text-white/60">Account &amp; legal</h2>
-            <ul className="mt-4 space-y-2.5 text-sm text-white/85">
+          <div className="lg:col-span-3">
+            <h2 className="font-body text-sm font-semibold text-butter">Account &amp; legal</h2>
+            <ul className="mt-4 space-y-2.5 text-base text-chalk/85">
               {user ? (
                 <>
-                  <li><Link to="/orders" className="transition-colors hover:text-atomic-tangerine focus-visible:outline-white">Orders</Link></li>
-                  <li><Link to="/profile" className="transition-colors hover:text-atomic-tangerine focus-visible:outline-white">Profile</Link></li>
+                  <li><Link to="/orders" className="transition-colors hover:text-pink focus-visible:outline-pink">Orders</Link></li>
+                  <li><Link to="/profile" className="transition-colors hover:text-pink focus-visible:outline-pink">Profile</Link></li>
                 </>
               ) : (
                 <>
-                  <li><Link to="/login" className="transition-colors hover:text-atomic-tangerine focus-visible:outline-white">Sign in</Link></li>
-                  <li><Link to="/register" className="transition-colors hover:text-atomic-tangerine focus-visible:outline-white">Create account</Link></li>
+                  <li><Link to="/login" className="transition-colors hover:text-pink focus-visible:outline-pink">Sign in</Link></li>
+                  <li><Link to="/register" className="transition-colors hover:text-pink focus-visible:outline-pink">Create account</Link></li>
                 </>
               )}
-              <li><Link to="/privacy" className="transition-colors hover:text-atomic-tangerine focus-visible:outline-white">Privacy</Link></li>
-              <li><Link to="/terms" className="transition-colors hover:text-atomic-tangerine focus-visible:outline-white">Terms</Link></li>
+              <li><Link to="/privacy" className="transition-colors hover:text-pink focus-visible:outline-pink">Privacy</Link></li>
+              <li><Link to="/terms" className="transition-colors hover:text-pink focus-visible:outline-pink">Terms</Link></li>
             </ul>
           </div>
         </div>
         <div className="border-t border-white/15">
-          <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs text-white/60 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-2 px-4 py-5 text-sm text-chalk/70 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
             <p>© {new Date().getFullYear()} SP Sports Trendz</p>
-            <p className="font-accent uppercase tracking-[0.16em]">Train every day</p>
+            <p>Streetwear &amp; activewear</p>
           </div>
         </div>
       </footer>

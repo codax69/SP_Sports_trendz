@@ -8,7 +8,7 @@ const DEFAULT_ITEMS = [
 ]
 
 const TONE_CLASSES = {
-  tangerine: 'border-y border-ink/20 bg-atomic-tangerine-300 text-white',
+  tangerine: 'border-y-2 border-ink bg-pink text-ink',
   ink: 'border-y border-white/15 bg-ink text-white',
   azure: 'border-y border-ink/20 bg-primary text-white',
 }
