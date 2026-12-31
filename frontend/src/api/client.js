@@ -63,7 +63,7 @@ api.interceptors.request.use((config) => {
 })
 
 const isAuthEndpoint = (url = '') =>
-  ['/auth/login/', '/auth/register/', '/auth/token/refresh/', '/auth/password/'].some((path) =>
+  ['/auth/login/', '/admin/login/', '/auth/register/', '/auth/token/refresh/', '/auth/password/'].some((path) =>
     url.includes(path)
   )
 

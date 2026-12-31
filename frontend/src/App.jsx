@@ -5,6 +5,7 @@ import { Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 
 import { setOnAuthExpired } from './api/client'
+import AdminLayout from './components/AdminLayout'
 import Layout from './components/Layout'
 import Loading from './components/Loading'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -26,9 +27,22 @@ const OrderDetail = lazy(() => import('./pages/OrderDetail'))
 const Profile = lazy(() => import('./pages/Profile'))
 const StaticPage = lazy(() => import('./pages/StaticPage'))
 const NotFound = lazy(() => import('./pages/NotFound'))
+const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'))
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'))
+const AdminOrders = lazy(() => import('./pages/admin/AdminOrders'))
+const AdminOrderDetail = lazy(() => import('./pages/admin/AdminOrderDetail'))
+const AdminProducts = lazy(() => import('./pages/admin/AdminProducts'))
+const AdminCategories = lazy(() => import('./pages/admin/AdminCategories'))
+const AdminCustomers = lazy(() => import('./pages/admin/AdminCustomers'))
+const AdminPayments = lazy(() => import('./pages/admin/AdminPayments'))
+const AdminAuditLog = lazy(() => import('./pages/admin/AdminAuditLog'))
 
 function withAuth(element) {
   return <ProtectedRoute>{element}</ProtectedRoute>
+}
+
+function withStaff(element) {
+  return <ProtectedRoute requireStaff>{element}</ProtectedRoute>
 }
 
 export default function App() {
@@ -46,7 +60,8 @@ export default function App() {
       dispatch(clearAuth())
       dispatch(resetCart())
       const next = encodeURIComponent(location.pathname + location.search)
-      navigate(`/login?next=${next}`, { replace: true })
+      const loginPath = location.pathname.startsWith('/admin') ? '/admin/login' : '/login'
+      navigate(`${loginPath}?next=${next}`, { replace: true })
     })
   }, [dispatch, navigate, location])
 
@@ -78,6 +93,18 @@ export default function App() {
           <Route path="/shipping" element={<StaticPage pageKey="shipping" />} />
           <Route path="/contact" element={<StaticPage pageKey="contact" />} />
           <Route path="*" element={<NotFound />} />
+        </Route>
+
+        <Route path="/admin/login" element={<AdminLogin />} />
+        <Route path="/admin" element={withStaff(<AdminLayout />)}>
+          <Route index element={<AdminDashboard />} />
+          <Route path="orders" element={<AdminOrders />} />
+          <Route path="orders/:orderNumber" element={<AdminOrderDetail />} />
+          <Route path="products" element={<AdminProducts />} />
+          <Route path="categories" element={<AdminCategories />} />
+          <Route path="customers" element={<AdminCustomers />} />
+          <Route path="payments" element={<AdminPayments />} />
+          <Route path="audit-log" element={<AdminAuditLog />} />
         </Route>
       </Routes>
     </Suspense>

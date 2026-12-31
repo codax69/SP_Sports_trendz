@@ -12,6 +12,16 @@ export const login = createAsyncThunk('auth/login', async (credentials, { reject
   }
 })
 
+export const adminLogin = createAsyncThunk('auth/adminLogin', async (credentials, { rejectWithValue }) => {
+  try {
+    const { data } = await api.post('/admin/login/', credentials)
+    setAccessToken(data.access)
+    return data.user
+  } catch (error) {
+    return rejectWithValue(extractError(error))
+  }
+})
+
 export const register = createAsyncThunk('auth/register', async (payload, { rejectWithValue }) => {
   try {
     await api.post('/auth/register/', payload)
@@ -102,6 +112,16 @@ const authSlice = createSlice({
         state.initialized = true
       })
       .addCase(login.rejected, (state, action) => {
+        state.loading = false
+        state.error = action.payload || action.error
+      })
+      .addCase(adminLogin.pending, (state) => { state.loading = true; state.error = null })
+      .addCase(adminLogin.fulfilled, (state, action) => {
+        state.loading = false
+        state.user = action.payload
+        state.initialized = true
+      })
+      .addCase(adminLogin.rejected, (state, action) => {
         state.loading = false
         state.error = action.payload || action.error
       })

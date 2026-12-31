@@ -12,6 +12,8 @@ class CatalogConfig(AppConfig):
     name = 'catalog'
 
     def ready(self):
+        from . import signals  # noqa: F401
+
         database = connections['default'].settings_dict
         engine = database.get('ENGINE', '').rsplit('.', maxsplit=1)[-1]
         details = [f'engine={engine}', f'name={database.get("NAME")}']

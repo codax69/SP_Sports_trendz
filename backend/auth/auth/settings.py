@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     'orders',
     'payments',
     'notifications',
+    'staff',
 ]
 
 MIDDLEWARE = [
@@ -108,13 +109,19 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 CORS_ALLOWED_ORIGINS = env.list(
     'CORS_ALLOWED_ORIGINS',
-    default=['http://localhost:5173', 'http://127.0.0.1:5173'],
+    default=[
+        'http://localhost:5173', 'http://127.0.0.1:5173',
+        'http://localhost:5174', 'http://127.0.0.1:5174',
+    ],
 )
 CORS_ALLOW_CREDENTIALS = True
 CSRF_TRUSTED_ORIGINS = env.list('CSRF_TRUSTED_ORIGINS', default=[])
 
 if DEBUG:
-    local_frontend_origins = ['http://localhost:4173', 'http://127.0.0.1:4173']
+    local_frontend_origins = [
+        'http://localhost:4173', 'http://127.0.0.1:4173',
+        'http://localhost:4174', 'http://127.0.0.1:4174',
+    ]
     CORS_ALLOWED_ORIGINS = list(
         dict.fromkeys(CORS_ALLOWED_ORIGINS + local_frontend_origins)
     )
@@ -146,6 +153,7 @@ REST_FRAMEWORK = {
         'register': env('REGISTER_THROTTLE_RATE', default='5/hour'),
         'password_reset': env('PASSWORD_RESET_THROTTLE_RATE', default='5/hour'),
         'order_create': env('ORDER_CREATE_THROTTLE_RATE', default='10/min'),
+        'staff': env('STAFF_THROTTLE_RATE', default='600/min'),
     },
     'DEFAULT_PAGINATION_CLASS': 'auth.pagination.ApiPagination',
     'PAGE_SIZE': 20,
