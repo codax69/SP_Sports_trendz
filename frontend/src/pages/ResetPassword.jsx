@@ -1,66 +1,88 @@
-import { useState } from 'react'
+import Button from '../components/Button'
 
-import { Link, useSearchParams } from 'react-router-dom'
+import { useState } from "react";
 
-import { api, extractError } from '../api/client'
-import AuthLayout, { PasswordInput } from '../components/AuthLayout'
-import { CheckIcon } from '../components/Icons'
-import { ErrorState } from '../components/StateViews'
-import { useGsapButton } from '../hooks/useGsapButton'
-import { usePageTitle } from '../hooks/usePageTitle'
+import { Link, useSearchParams } from "react-router-dom";
+
+import { api, extractError } from "../api/client";
+import AuthLayout, { PasswordInput } from "../components/AuthLayout";
+import { CheckIcon } from "../components/Icons";
+import { ErrorState } from "../components/StateViews";
+import { useGsapButton } from "../hooks/useGsapButton";
+import { usePageTitle } from "../hooks/usePageTitle";
 
 export default function ResetPassword() {
-  usePageTitle('Reset password')
-  const [params] = useSearchParams()
-  const [password, setPassword] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-  const [message, setMessage] = useState('')
-  const [error, setError] = useState(null)
-  const submitRef = useGsapButton({ hoverScale: 1.015 })
+  usePageTitle("Reset password");
+  const [params] = useSearchParams();
+  const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState(null);
+  const submitRef = useGsapButton({ hoverScale: 1.015 });
 
   const handleSubmit = async (event) => {
-    event.preventDefault()
-    setSubmitting(true)
-    setError(null)
+    event.preventDefault();
+    setSubmitting(true);
+    setError(null);
     try {
-      const { data } = await api.post('/auth/password/reset/', {
-        uid: params.get('uid') || '',
-        token: params.get('token') || '',
+      const { data } = await api.post("/auth/password/reset/", {
+        uid: params.get("uid") || "",
+        token: params.get("token") || "",
         new_password: password,
-      })
-      setMessage(data.detail)
+      });
+      setMessage(data.detail);
     } catch (err) {
-      setError(extractError(err))
+      setError(extractError(err));
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   return (
     <AuthLayout
       title="Reset password"
-      subtitle={message ? 'Your password has been updated.' : 'Choose a strong new password for your account.'}
+      subtitle={
+        message
+          ? "Your password has been updated."
+          : "Choose a strong new password for your account."
+      }
       error={error ? <ErrorState message={error} /> : null}
-      status={message ? (
-        <div role="status" className="flex items-start gap-2.5 border border-success/35 bg-baltic-blue-900/40 p-3.5 text-sm text-steel-azure-300">
-          <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-          <span>{message}</span>
-        </div>
-      ) : null}
-      footer={message ? (
-        <Link to="/login" className="inline-flex min-h-10 items-center bg-ink px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary">
-          Sign in now
-        </Link>
-      ) : (
-        <Link to="/login" className="text-sm font-semibold text-primary hover:underline">
-          Back to sign in
-        </Link>
-      )}
+      status={
+        message ? (
+          <div
+            role="status"
+            className="flex items-start gap-2.5 border border-success/35 bg-baltic-blue-900/40 p-3.5 text-sm text-steel-azure-300"
+          >
+            <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <span>{message}</span>
+          </div>
+        ) : null
+      }
+      footer={
+        message ? (
+          <Link
+            to="/login"
+            className="inline-flex min-h-10 items-center bg-ink px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary"
+          >
+            Sign in now
+          </Link>
+        ) : (
+          <Link
+            to="/login"
+            className="text-sm font-semibold text-primary hover:underline"
+          >
+            Back to sign in
+          </Link>
+        )
+      }
     >
       {!message && (
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="reset-password" className="block text-sm font-semibold text-ink">
+            <label
+              htmlFor="reset-password"
+              className="block text-sm font-semibold text-ink"
+            >
               New password
             </label>
             <PasswordInput
@@ -74,17 +96,19 @@ export default function ResetPassword() {
             <p className="mt-1.5 text-xs text-muted">At least 8 characters.</p>
           </div>
 
-          <button
+          <Button
             ref={submitRef}
             type="submit"
+            variant="primary"
+            size="md"
             disabled={submitting}
             aria-busy={submitting}
-            className="mt-2 min-h-11 w-full bg-atomic-tangerine-300 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-atomic-tangerine-200 focus-visible:outline-primary disabled:opacity-60 motion-reduce:transition-none"
+            className="mt-2 w-full"
           >
-            {submitting ? 'Saving...' : 'Reset password'}
-          </button>
+            {submitting ? "Saving..." : "Reset password"}
+          </Button>
         </form>
       )}
     </AuthLayout>
-  )
+  );
 }

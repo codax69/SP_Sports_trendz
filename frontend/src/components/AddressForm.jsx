@@ -1,3 +1,5 @@
+import Button from './Button'
+
 import { useId } from 'react'
 
 import { useGsapButton } from '../hooks/useGsapButton'
@@ -165,25 +167,27 @@ export default function AddressForm({
       </div>
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        <button
+        <Button
           ref={submitRef}
           type="submit"
+          variant="primary"
+          size="md"
           disabled={submitting}
           aria-busy={submitting || undefined}
-          className="inline-flex min-h-11 items-center justify-center bg-atomic-tangerine-300 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-atomic-tangerine-200 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
         >
           {submitting ? 'Saving address...' : submitLabel}
-        </button>
+        </Button>
 
         {onCancel && (
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="md"
             onClick={onCancel}
             disabled={submitting}
-            className="inline-flex min-h-11 items-center justify-center border border-ink/25 bg-surface-elevated px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-ink hover:bg-surface-muted focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
           >
             Cancel
-          </button>
+          </Button>
         )}
       </div>
     </form>

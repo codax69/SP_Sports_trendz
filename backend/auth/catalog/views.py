@@ -50,6 +50,29 @@ class CategoryListView(generics.ListAPIView):
         return Response(data)
 
 
+class ProductFilterOptionsView(generics.GenericAPIView):
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request, *args, **kwargs):
+        available_variants = ProductVariant.objects.filter(
+            product__status=Product.Status.ACTIVE,
+            stock_quantity__gt=0,
+        )
+        sizes = (
+            available_variants.order_by()
+            .values_list('size', flat=True)
+            .distinct()
+            .order_by('size')
+        )
+        colors = (
+            available_variants.order_by()
+            .values_list('color', flat=True)
+            .distinct()
+            .order_by('color')
+        )
+        return Response({'sizes': list(sizes), 'colors': list(colors)})
+
+
 class ProductListView(generics.ListAPIView):
     serializer_class = ProductListSerializer
     permission_classes = [permissions.AllowAny]

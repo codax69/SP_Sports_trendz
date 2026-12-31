@@ -1,3 +1,5 @@
+import Button from './Button'
+
 import { useState } from 'react'
 
 import BrandLogo from './BrandLogo'
@@ -38,7 +40,7 @@ export function PasswordInput({
         onChange={onChange}
         className="min-h-11 w-full border border-ink/25 bg-surface-elevated py-2 pl-3 pr-16 text-sm font-normal text-ink placeholder:text-muted/60 transition-colors focus:border-primary focus-visible:outline-primary"
       />
-      <button
+      <Button
         type="button"
         onClick={() => setVisible((prev) => !prev)}
         aria-label={visible ? 'Hide password' : 'Show password'}
@@ -46,7 +48,7 @@ export function PasswordInput({
         className="absolute inset-y-0 right-0 flex items-center px-3 font-accent text-[0.68rem] uppercase tracking-[0.12em] text-muted transition-colors hover:text-ink focus-visible:outline-primary"
       >
         {visible ? 'Hide' : 'Show'}
-      </button>
+      </Button>
     </div>
   )
 }

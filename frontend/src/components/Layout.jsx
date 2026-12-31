@@ -1,3 +1,5 @@
+import Button from './Button'
+
 import { useEffect, useRef, useState } from 'react'
 
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -33,8 +35,8 @@ const SOCIAL_ICONS = [
   { label: 'YouTube', Icon: YouTubeIcon },
 ]
 
-const PROMO_DELIVERY_CONDITION = 'orders over ₹X'
-const PROMO_COUPON_CODE = 'YOURCODE'
+const PROMO_DELIVERY_THRESHOLD = '₹300'
+const PROMO_COUPON_CODE = 'FREE30'
 
 const SCROLL_THRESHOLD = 40
 
@@ -163,14 +165,14 @@ export default function Layout() {
           isTransparent ? 'placeholder:text-white/70' : 'placeholder:text-muted'
         }`}
       />
-      <button
+      <Button
         type="submit"
         aria-label="Search products"
         disabled={!searchOpen}
         className="inline-flex min-h-10 w-10 shrink-0 items-center justify-center transition-colors hover:bg-ink/10 focus-visible:outline-primary"
       >
         <SearchIcon className="h-4 w-4" />
-      </button>
+      </Button>
     </form>
   )
 
@@ -181,7 +183,7 @@ export default function Layout() {
           <div className="mx-auto flex min-h-8 w-full max-w-7xl items-center justify-center gap-2 px-4 py-1 sm:justify-between sm:px-6 lg:px-8">
             <p className="flex min-w-0 items-center gap-1.5 truncate font-accent text-[0.65rem] uppercase tracking-[0.08em] sm:text-xs sm:tracking-[0.14em]">
               <TruckIcon className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">Free delivery on {PROMO_DELIVERY_CONDITION} · Code: {PROMO_COUPON_CODE}</span>
+              <span className="truncate">Free delivery above {PROMO_DELIVERY_THRESHOLD} · Code: {PROMO_COUPON_CODE}</span>
             </p>
             <div className="hidden shrink-0 items-center gap-3 sm:flex" role="group" aria-label="Social media">
               {SOCIAL_ICONS.map(({ label, Icon }) => (
@@ -233,7 +235,7 @@ export default function Layout() {
               >
                 {searchForm('desktop-search-input', 'w-64', desktopSearchInputRef)}
               </div>
-              <button
+              <Button
                 type="button"
                 aria-label={searchOpen ? 'Close search' : 'Open search'}
                 aria-expanded={searchOpen}
@@ -248,7 +250,7 @@ export default function Layout() {
                 {searchOpen
                   ? <CloseIcon className="h-5 w-5" />
                   : <SearchIcon className="h-5 w-5" />}
-              </button>
+              </Button>
               <Link
                 ref={cartRef}
                 to="/cart"
@@ -262,7 +264,7 @@ export default function Layout() {
                 )}
               </Link>
               {user && (
-                <button
+                <Button
                   type="button"
                   onClick={handleLogout}
                   aria-label="Log out"
@@ -270,12 +272,12 @@ export default function Layout() {
                 >
                   <LogOutIcon className="h-4 w-4 shrink-0" />
                   <span className="sr-only sm:not-sr-only">Log out</span>
-                </button>
+                </Button>
               )}
               {user ? (
-                <button ref={actionRef} type="button" onClick={handleLogout} className={actionButtonClass}>
+                <Button ref={actionRef} type="button" onClick={handleLogout} className={actionButtonClass}>
                   Log out
-                </button>
+                </Button>
               ) : (
                 <Link ref={actionRef} to="/login" className={actionButtonClass}>
                   Sign in

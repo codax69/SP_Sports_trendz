@@ -1,3 +1,5 @@
+import Button from './Button'
+
 import { AlertIcon } from './Icons'
 import { useGsapButton } from '../hooks/useGsapButton'
 
@@ -13,14 +15,16 @@ export function ErrorState({ message, onRetry }) {
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium leading-relaxed text-danger">{message}</p>
           {onRetry && (
-            <button
+            <Button
               ref={retryRef}
               type="button"
+              variant="danger"
+              size="sm"
               onClick={onRetry}
-              className="mt-4 inline-flex min-h-10 items-center justify-center bg-danger px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-danger-hover focus-visible:outline-danger motion-reduce:transition-none"
+              className="mt-4"
             >
               Try again
-            </button>
+            </Button>
           )}
         </div>
       </div>

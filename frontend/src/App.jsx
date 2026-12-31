@@ -1,8 +1,8 @@
-import { Suspense, lazy, useEffect } from 'react'
+import { Suspense, lazy, useEffect } from "react";
 
-import { Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
 
-import { useDispatch, useSelector } from 'react-redux'
+import { useDispatch, useSelector } from "react-redux";
 
 import { setOnAuthExpired } from './api/client'
 import AdminLayout from './components/AdminLayout'
@@ -38,7 +38,7 @@ const AdminPayments = lazy(() => import('./pages/admin/AdminPayments'))
 const AdminAuditLog = lazy(() => import('./pages/admin/AdminAuditLog'))
 
 function withAuth(element) {
-  return <ProtectedRoute>{element}</ProtectedRoute>
+  return <ProtectedRoute>{element}</ProtectedRoute>;
 }
 
 function withStaff(element) {
@@ -46,29 +46,28 @@ function withStaff(element) {
 }
 
 export default function App() {
-  const dispatch = useDispatch()
-  const navigate = useNavigate()
-  const location = useLocation()
-  const { user } = useSelector((state) => state.auth)
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { user } = useSelector((state) => state.auth);
 
   useEffect(() => {
-    dispatch(restoreSession())
-  }, [dispatch])
+    dispatch(restoreSession());
+  }, [dispatch]);
 
   useEffect(() => {
     setOnAuthExpired(() => {
-      dispatch(clearAuth())
-      dispatch(resetCart())
-      const next = encodeURIComponent(location.pathname + location.search)
-      const loginPath = location.pathname.startsWith('/admin') ? '/admin/login' : '/login'
-      navigate(`${loginPath}?next=${next}`, { replace: true })
-    })
-  }, [dispatch, navigate, location])
+      dispatch(clearAuth());
+      dispatch(resetCart());
+      const next = encodeURIComponent(location.pathname + location.search);
+      navigate(`/login?next=${next}`, { replace: true });
+    });
+  }, [dispatch, navigate, location]);
 
   useEffect(() => {
-    if (user) dispatch(fetchCart())
-    else dispatch(resetCart())
-  }, [dispatch, user])
+    if (user) dispatch(fetchCart());
+    else dispatch(resetCart());
+  }, [dispatch, user]);
 
   return (
     <Suspense fallback={<Loading label="Loading page..." />}>
@@ -83,9 +82,15 @@ export default function App() {
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/cart" element={withAuth(<Cart />)} />
           <Route path="/checkout" element={withAuth(<Checkout />)} />
-          <Route path="/orders/:orderNumber/result" element={withAuth(<PaymentResult />)} />
+          <Route
+            path="/orders/:orderNumber/result"
+            element={withAuth(<PaymentResult />)}
+          />
           <Route path="/orders" element={withAuth(<Orders />)} />
-          <Route path="/orders/:orderNumber" element={withAuth(<OrderDetail />)} />
+          <Route
+            path="/orders/:orderNumber"
+            element={withAuth(<OrderDetail />)}
+          />
           <Route path="/profile" element={withAuth(<Profile />)} />
           <Route path="/privacy" element={<StaticPage pageKey="privacy" />} />
           <Route path="/terms" element={<StaticPage pageKey="terms" />} />
@@ -108,5 +113,5 @@ export default function App() {
         </Route>
       </Routes>
     </Suspense>
-  )
+  );
 }

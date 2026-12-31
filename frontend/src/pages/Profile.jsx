@@ -1,3 +1,5 @@
+import Button from '../components/Button'
+
 import { useEffect, useState } from 'react'
 
 import { Link } from 'react-router-dom'
@@ -204,15 +206,16 @@ export default function Profile() {
             </div>
 
             <div className="sm:col-span-2 lg:col-span-3">
-              <button
+              <Button
                 ref={saveProfileRef}
                 type="submit"
+                variant="primary"
+                size="md"
                 disabled={state.saving}
                 aria-busy={state.saving}
-                className="inline-flex min-h-11 items-center bg-atomic-tangerine-300 px-6 py-2.5 text-sm font-bold text-white transition-colors hover:bg-atomic-tangerine-200 focus-visible:outline-primary disabled:opacity-60 motion-reduce:transition-none"
               >
                 {state.saving ? 'Saving...' : 'Save profile'}
-              </button>
+              </Button>
             </div>
           </form>
         </section>
@@ -226,9 +229,9 @@ export default function Profile() {
               </h2>
             </div>
             {editingId && (
-              <button type="button" onClick={cancelEdit} className="text-sm font-semibold text-primary hover:underline">
+              <Button type="button" onClick={cancelEdit} className="text-sm font-semibold text-primary hover:underline">
                 Cancel edit
-              </button>
+              </Button>
             )}
           </div>
 
@@ -255,12 +258,12 @@ export default function Profile() {
                   </div>
 
                   <div className="mt-4 flex gap-4 border-t border-ink/10 pt-3 font-accent text-[0.7rem] uppercase tracking-[0.12em]">
-                    <button type="button" onClick={() => startEdit(address)} className="text-ink hover:underline">
+                    <Button type="button" onClick={() => startEdit(address)} className="text-ink hover:underline">
                       Edit
-                    </button>
-                    <button type="button" onClick={() => deleteAddress(address.id)} className="text-danger hover:underline">
+                    </Button>
+                    <Button type="button" onClick={() => deleteAddress(address.id)} className="text-danger hover:underline">
                       Delete
-                    </button>
+                    </Button>
                   </div>
                 </div>
               ))}
