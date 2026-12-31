@@ -113,44 +113,30 @@ const authSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
+    const authPending = (state) => {
+      state.loading = true;
+      state.error = null;
+    };
+    const authFulfilled = (state, action) => {
+      state.loading = false;
+      state.user = action.payload;
+      state.initialized = true;
+    };
+    const authRejected = (state, action) => {
+      state.loading = false;
+      state.error = action.payload || action.error;
+    };
+
     builder
-      .addCase(login.pending, (state) => {
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(login.fulfilled, (state, action) => {
-        state.loading = false;
-        state.user = action.payload;
-        state.initialized = true;
-      })
-      .addCase(login.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.payload || action.error;
-      })
-      .addCase(register.pending, (state) => {
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(adminLogin.pending, (state) => { state.loading = true; state.error = null })
-      .addCase(adminLogin.fulfilled, (state, action) => {
-        state.loading = false
-        state.user = action.payload
-        state.initialized = true
-      })
-      .addCase(adminLogin.rejected, (state, action) => {
-        state.loading = false
-        state.error = action.payload || action.error
-      })
-      .addCase(register.pending, (state) => { state.loading = true; state.error = null })
-      .addCase(register.fulfilled, (state, action) => {
-        state.loading = false;
-        state.user = action.payload;
-        state.initialized = true;
-      })
-      .addCase(register.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.payload || action.error;
-      })
+      .addCase(login.pending, authPending)
+      .addCase(login.fulfilled, authFulfilled)
+      .addCase(login.rejected, authRejected)
+      .addCase(adminLogin.pending, authPending)
+      .addCase(adminLogin.fulfilled, authFulfilled)
+      .addCase(adminLogin.rejected, authRejected)
+      .addCase(register.pending, authPending)
+      .addCase(register.fulfilled, authFulfilled)
+      .addCase(register.rejected, authRejected)
       .addCase(restoreSession.pending, (state) => {
         state.initialized = false;
         state.restorePending = true;
