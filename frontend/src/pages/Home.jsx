@@ -55,7 +55,9 @@ export default function Home() {
 
   const pageRef = useRef(null)
   const heroRef = useRef(null)
+  const heroTextWrapRef = useRef(null)
   const heroHeadlineRef = useRef(null)
+  const heroCutoutWrapRef = useRef(null)
   const heroCutoutRef = useRef(null)
   const heroCtaRef = useGsapButton({ magnetic: true, maxOffset: 4, hoverScale: 1.03 })
 
@@ -147,12 +149,15 @@ export default function Home() {
     scheduleScrollRefresh,
   ])
 
-  // 1. HERO LOAD MOTION: SplitText mask line reveal + product cutout scale 1.15 -> 1
+  // 1. HERO LOAD MOTION + 3D PARALLAX/TILT DEPTH
   useGSAP(
-    () => {
+    (_context, contextSafe) => {
+      const hero = heroRef.current
+      const textWrap = heroTextWrapRef.current
       const headline = heroHeadlineRef.current
+      const cutoutWrap = heroCutoutWrapRef.current
       const cutout = heroCutoutRef.current
-      if (!headline) return
+      if (!hero || !headline) return
 
       const mm = gsap.matchMedia()
       mm.add('(prefers-reduced-motion: no-preference)', () => {
@@ -180,10 +185,73 @@ export default function Home() {
           },
         })
 
+        // Layered scroll parallax between background extruded text and foreground cutout
+        if (textWrap) {
+          gsap.to(textWrap, {
+            yPercent: -6,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: hero,
+              start: 'top top',
+              end: 'bottom top',
+              scrub: true,
+            },
+          })
+        }
+
+        if (cutoutWrap) {
+          gsap.to(cutoutWrap, {
+            yPercent: -14,
+            rotation: -2,
+            scale: 1.04,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: hero,
+              start: 'top top',
+              end: 'bottom top',
+              scrub: true,
+            },
+          })
+        }
+
         return () => split.revert()
       })
 
-      return () => mm.revert()
+      // Subtle 3D tilt tracking on hero mouse movement
+      const onPointerMove = contextSafe((event) => {
+        if (!cutout || event.pointerType !== 'mouse' || prefersReducedMotion()) return
+        const rect = hero.getBoundingClientRect()
+        const nx = (event.clientX - rect.left) / rect.width - 0.5
+        const ny = (event.clientY - rect.top) / rect.height - 0.5
+        gsap.to(cutout, {
+          rotationY: nx * 14,
+          rotationX: -ny * 10,
+          transformPerspective: 1000,
+          duration: 0.5,
+          ease: 'power2.out',
+          overwrite: 'auto',
+        })
+      })
+
+      const onPointerLeave = contextSafe(() => {
+        if (!cutout || prefersReducedMotion()) return
+        gsap.to(cutout, {
+          rotationY: 0,
+          rotationX: 0,
+          duration: 0.65,
+          ease: 'power3.out',
+          overwrite: 'auto',
+        })
+      })
+
+      hero.addEventListener('pointermove', onPointerMove)
+      hero.addEventListener('pointerleave', onPointerLeave)
+
+      return () => {
+        hero.removeEventListener('pointermove', onPointerMove)
+        hero.removeEventListener('pointerleave', onPointerLeave)
+        mm.revert()
+      }
     },
     { scope: heroRef },
   )
@@ -358,6 +426,9 @@ export default function Home() {
           if (nextCard) {
             gsap.to(card, {
               scale: 0.92,
+              y: -14,
+              rotationX: -3,
+              transformPerspective: 1400,
               transformOrigin: 'top center',
               ease: 'none',
               scrollTrigger: {
@@ -412,23 +483,28 @@ export default function Home() {
       <section
         ref={heroRef}
         aria-label="SP Sports Trendz hero"
-        className="relative isolate flex min-h-dvh w-full items-center overflow-x-clip bg-cobalt pt-28 pb-12 text-chalk sm:pt-32 lg:pb-16"
+        className="poster-stage-3d relative isolate flex min-h-dvh w-full items-center overflow-x-clip bg-cobalt pt-28 pb-12 text-chalk sm:pt-32 lg:pb-16"
       >
         <div className="mx-auto grid w-full max-w-7xl grid-cols-12 items-center gap-y-8 px-4 sm:px-6 lg:px-8">
           <div className="relative col-span-12 lg:col-span-9">
-            <h1
-              ref={heroHeadlineRef}
-              className="poster-display relative z-0 uppercase text-chalk"
-            >
-              Wear
-              <br />
-              your
-              <br />
-              strength
-            </h1>
+            <div ref={heroTextWrapRef} className="relative z-0 will-change-transform">
+              <h1
+                ref={heroHeadlineRef}
+                className="poster-display poster-3d-text uppercase text-chalk"
+              >
+                Wear
+                <br />
+                your
+                <br />
+                strength
+              </h1>
+            </div>
 
             {/* One isolated product cutout overlapping the giant headline letters */}
-            <div className="pointer-events-none relative z-10 -mt-16 ml-auto w-[62%] max-w-[340px] sm:-mt-28 sm:w-[46%] sm:max-w-[400px] lg:absolute lg:-right-28 lg:top-1/2 lg:mt-0 lg:w-[460px] lg:max-w-none lg:-translate-y-1/2 xl:-right-40 xl:w-[520px]">
+            <div
+              ref={heroCutoutWrapRef}
+              className="pointer-events-none relative z-10 -mt-16 ml-auto w-[62%] max-w-[340px] sm:-mt-28 sm:w-[46%] sm:max-w-[400px] lg:absolute lg:-right-28 lg:top-1/2 lg:mt-0 lg:w-[460px] lg:max-w-none lg:-translate-y-1/2 xl:-right-40 xl:w-[520px] will-change-transform"
+            >
               <img
                 ref={heroCutoutRef}
                 src={heroJacketCutout}
@@ -437,7 +513,7 @@ export default function Home() {
                 decoding="async"
                 fetchPriority="high"
                 onLoad={scheduleScrollRefresh}
-                className="h-auto w-full object-contain will-change-transform"
+                className="poster-cutout-shadow h-auto w-full object-contain will-change-transform"
               />
             </div>
 
@@ -445,7 +521,7 @@ export default function Home() {
               <Link
                 ref={heroCtaRef}
                 to="/products"
-                className="inline-flex min-h-14 items-center gap-3 border-2 border-ink bg-pink px-7 py-3.5 text-base font-semibold text-ink transition-colors hover:bg-butter focus-visible:outline-chalk motion-reduce:transition-none"
+                className="poster-btn-3d inline-flex min-h-14 items-center gap-3 border-2 border-ink bg-pink px-7 py-3.5 text-base font-semibold text-ink hover:bg-butter focus-visible:outline-chalk motion-reduce:transition-none"
               >
                 <span>Shop new arrivals</span>
                 <ArrowRightIcon className="h-5 w-5 shrink-0" />
@@ -487,7 +563,7 @@ export default function Home() {
                 <div className="mb-6 grid grid-cols-12 items-end gap-4 border-b-2 border-ink pb-4">
                   <h2
                     id="categories-heading"
-                    className="col-span-12 font-heading text-5xl font-black uppercase leading-[0.88] text-chalk sm:text-6xl md:col-span-8"
+                    className="poster-heading-3d col-span-12 font-heading text-5xl font-black uppercase leading-[0.88] text-chalk sm:text-6xl md:col-span-8"
                   >
                     Categories
                   </h2>
@@ -499,7 +575,7 @@ export default function Home() {
                 {/* Desktop >= 768px: side-by-side full-height expanding panels */}
                 <div
                   ref={categoriesRowRef}
-                  className="hidden min-h-0 flex-1 border-2 border-ink bg-ink md:flex"
+                  className="poster-card-3d-lg hidden min-h-0 flex-1 border-2 border-ink bg-ink md:flex"
                 >
                   {data.categories.map((category, index) => {
                     const isActive = index === activeCategory
@@ -541,7 +617,7 @@ export default function Home() {
                               </div>
                               <Link
                                 to={`/products?category=${encodeURIComponent(category.slug)}`}
-                                className="inline-flex min-h-11 shrink-0 items-center gap-2 border-2 border-chalk bg-pink px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-butter focus-visible:outline-chalk"
+                                className="poster-btn-3d inline-flex min-h-11 shrink-0 items-center gap-2 border-2 border-chalk bg-pink px-5 py-2.5 text-sm font-semibold text-ink hover:bg-butter focus-visible:outline-chalk"
                               >
                                 <span>Shop</span>
                                 <ArrowRightIcon className="h-4 w-4 shrink-0" />
@@ -555,7 +631,7 @@ export default function Home() {
                             onFocus={() => selectCategory(index, true)}
                             aria-expanded="false"
                             aria-label={`Open ${category.name} category`}
-                            className="flex h-full w-full flex-col items-center justify-between bg-cobalt px-2 py-6 text-chalk transition-colors hover:bg-pink hover:text-ink focus-visible:bg-pink focus-visible:text-ink focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-ink"
+                            className="poster-panel-inset flex h-full w-full flex-col items-center justify-between bg-cobalt px-2 py-6 text-chalk transition-colors hover:bg-pink hover:text-ink focus-visible:bg-pink focus-visible:text-ink focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-ink"
                           >
                             <span className="font-body text-sm font-semibold tabular-nums">
                               0{index + 1}
@@ -581,7 +657,7 @@ export default function Home() {
                       <Link
                         key={category.id}
                         to={`/products?category=${encodeURIComponent(category.slug)}`}
-                        className="group flex flex-col overflow-hidden border-2 border-ink bg-ink text-chalk focus-visible:outline-pink"
+                        className="poster-card-3d group flex flex-col overflow-hidden border-2 border-ink bg-ink text-chalk focus-visible:outline-pink"
                       >
                         <div className="aspect-[4/3] overflow-hidden bg-cobalt">
                           <img
@@ -646,7 +722,7 @@ export default function Home() {
                 >
                   <div
                     ref={arrivalsTrackRef}
-                    className="flex w-max items-end gap-5 will-change-transform md:gap-7"
+                    className="flex w-max items-end gap-5 pr-3 pb-3 will-change-transform md:gap-7"
                   >
                     {data.latest.map((product, index) => {
                       const isTall = index % 2 === 0
@@ -665,7 +741,7 @@ export default function Home() {
                           >
                             <div
                               data-rail-clip=""
-                              className={`overflow-hidden border-2 border-ink bg-white ${
+                              className={`poster-card-3d overflow-hidden border-2 border-ink bg-white ${
                                 isTall ? 'aspect-[3/4]' : 'aspect-square'
                               }`}
                             >
@@ -721,14 +797,14 @@ export default function Home() {
               </div>
 
               {data.featured.length ? (
-                <div className="flex flex-col gap-8 md:gap-14 md:pb-12">
+                <div className="poster-stage-3d flex flex-col gap-8 md:gap-14 md:pb-12">
                   {data.featured.map((drop, index) => (
                     <article
                       key={drop.id}
                       ref={(el) => {
                         dropCardRefs.current[index] = el
                       }}
-                      className="grid grid-cols-12 overflow-hidden border-2 border-ink bg-chalk will-change-transform md:sticky md:top-24"
+                      className="poster-card-3d-lg grid grid-cols-12 overflow-hidden border-2 border-ink bg-chalk will-change-transform md:sticky md:top-24"
                     >
                       <div className="relative col-span-12 aspect-[4/3] overflow-hidden border-b-2 border-ink bg-ink md:col-span-7 md:aspect-[16/11] md:border-b-0 md:border-r-2">
                         <img
@@ -763,7 +839,7 @@ export default function Home() {
                         <div>
                           <Link
                             to={`/products/${drop.slug}`}
-                            className="inline-flex min-h-12 w-fit items-center gap-3 border-2 border-ink bg-pink px-6 py-3 text-base font-semibold text-ink transition-colors hover:bg-cobalt hover:text-chalk focus-visible:outline-cobalt"
+                            className="poster-btn-3d inline-flex min-h-12 w-fit items-center gap-3 border-2 border-ink bg-pink px-6 py-3 text-base font-semibold text-ink hover:bg-cobalt hover:text-chalk focus-visible:outline-cobalt"
                           >
                             <span>Shop drop</span>
                             <ArrowRightIcon className="h-5 w-5 shrink-0" />
